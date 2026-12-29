@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RICHARD II — Act II, played out in 2D</title>
+<style>
+  :root { --u: 1px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #07070d; color: #cfd3f0; overflow: hidden;
+               font-family: Georgia, "Times New Roman", serif; }
+  a { color: #9fb0ff; }
+  #app { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #row { display: flex; gap: calc(var(--u) * 14); align-items: stretch; }
+  #col { display: flex; flex-direction: column; gap: 6px; }
+  #side { position: relative; width: calc(var(--u) * 290); background: #0a0e2c; border: calc(var(--u) * 3) solid #222a5c;
+          border-radius: calc(var(--u) * 8); }
+  body.nocast #side { display: none; }
+  #sidein { position: absolute; inset: 0; overflow-y: auto; padding: calc(var(--u) * 12); scrollbar-width: thin; scrollbar-color: #2b3470 transparent; }
+  #side h3 { margin: 0 0 calc(var(--u) * 10); font: 700 max(10px, calc(var(--u) * 12))/1 ui-monospace, Menlo, Consolas, monospace;
+             letter-spacing: .16em; color: #ffd866; }
+  .pc { display: flex; gap: calc(var(--u) * 10); padding: calc(var(--u) * 7); margin-bottom: calc(var(--u) * 7); border-radius: calc(var(--u) * 7);
+        border: calc(var(--u) * 2) solid transparent; background: #0f1440; cursor: pointer; }
+  .pc img { width: calc(var(--u) * 40); height: calc(var(--u) * 48); flex: none; image-rendering: pixelated; background: #070a22; border-radius: calc(var(--u) * 5); }
+  .pc b { display: block; font-size: max(12px, calc(var(--u) * 16)); color: #e9ecff; line-height: 1.15; }
+  .pc .role { display: block; font-size: max(10px, calc(var(--u) * 13)); font-style: italic; color: #8e9ad8; line-height: 1.25; }
+  .pc p { display: none; margin: calc(var(--u) * 6) 0 0; font-size: max(11px, calc(var(--u) * 14)); line-height: 1.38; color: #cfd5f5; }
+  .pc:not(.spk):not(.open) { padding: calc(var(--u) * 5) calc(var(--u) * 7); margin-bottom: calc(var(--u) * 5); }
+  .pc:not(.spk):not(.open) img { width: calc(var(--u) * 30); height: calc(var(--u) * 36); }
+  .pc.spk { background: #17205f; border-color: #ffd866; }
+  .pc.spk b { color: #ffd866; }
+  .pc.spk p, .pc.open p { display: block; }
+  #side .note { margin-top: calc(var(--u) * 10); font-size: max(10px, calc(var(--u) * 12)); line-height: 1.4; color: #5f69a6; }
+  #hud, #hint { width: calc(var(--u) * 960); display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+                font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; color: #7c84b8; letter-spacing: .04em; white-space: nowrap; }
+  #hud > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  #hud a { color: #ffd866; text-decoration: none; font-weight: 700; }
+  #nav a { color: #7c84b8; text-decoration: none; padding: 0 .35em; font-weight: 400; margin: 0; }
+  #nav a.cur { color: #ffd866; font-weight: 700; }
+  #nav a:hover, #hud a:hover { color: #fff; }
+  #hint { justify-content: center; color: #5a6193; }
+  #mode { font: 700 11px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; display: inline-flex; padding: 0; border: 1px solid #343e8a;
+          border-radius: 999px; background: #0a0e2c; color: #7c84b8; cursor: pointer; overflow: hidden; }
+  #mode span { padding: 4px 11px; } #mode:hover { border-color: #ffd866; }
+  #mode[data-mode="orig"] span[data-m="orig"], #mode[data-mode="mod"] span[data-m="mod"] { background: #ffd866; color: #0a0e2c; }
+  #tag { position: absolute; top: calc(var(--u) * 8); right: calc(var(--u) * 16); font: 700 calc(var(--u) * 10)/1 ui-monospace, Menlo, Consolas, monospace;
+         letter-spacing: .14em; color: #7ad6c0; }
+  #toast { position: absolute; left: calc(var(--u) * 16); bottom: calc(var(--u) * 14); max-width: calc(var(--u) * 560); padding: calc(var(--u) * 8) calc(var(--u) * 14);
+           background: #0d1352; border: calc(var(--u) * 2) solid #7ad6c0; border-radius: calc(var(--u) * 8); color: #e7ebff; font-size: calc(var(--u) * 15);
+           line-height: 1.4; white-space: pre-line; opacity: 0; transition: opacity .35s; pointer-events: none; z-index: 5; }
+  #padhint { color: #7ad6c0; }
+  #bar { width: calc(var(--u) * 960); height: 3px; background: #14183a; }
+  #bar i { display: block; height: 100%; width: 0; background: #ffd866; transition: width .2s; }
+  #game { position: relative; width: calc(var(--u) * 960); height: calc(var(--u) * 540); background: #000;
+          box-shadow: 0 0 0 3px #222a5c, 0 12px 48px #000; cursor: pointer; user-select: none; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+
+  #bubble { position: absolute; display: none; width: max-content;
+            min-width: calc(var(--u) * 230); max-width: calc(var(--u) * 640);
+            padding: calc(var(--u) * 10) calc(var(--u) * 20) calc(var(--u) * 12);
+            background: #121b78; color: #fff; border: calc(var(--u) * 3) solid #f4f4ff; border-radius: calc(var(--u) * 12);
+            box-shadow: 0 0 0 calc(var(--u) * 2) #0a0f4a, 0 calc(var(--u) * 8) calc(var(--u) * 20) rgba(0,0,0,.55);
+            font-size: calc(var(--u) * 19); line-height: 1.38; }
+  #bubble, #dir, #sidein { user-select: text; -webkit-user-select: text; }   /* so words can be copied for a dictionary lookup */
+  #bubble { cursor: text; }
+  #who { font: 700 calc(var(--u) * 12)/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .14em;
+         text-transform: uppercase; color: #ffd866; margin-bottom: calc(var(--u) * 7); }
+  #who small { font-weight: 400; letter-spacing: .03em; text-transform: none; color: #9fb0ff; margin-left: .6em; }
+  #hid { visibility: hidden; }
+  i.note { color: #9fd0ff; }
+  #more { position: absolute; right: calc(var(--u) * 14); bottom: calc(var(--u) * 5); color: #ffd866;
+          font-size: calc(var(--u) * 13); opacity: 0; }
+  #more.on { opacity: 1; animation: blink 1s steps(2, start) infinite; }
+  @keyframes blink { 50% { opacity: .15; } }
+  #tail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
+
+  #dir { position: absolute; left: 50%; bottom: calc(var(--u) * 24); transform: translateX(-50%); display: none;
+         max-width: calc(var(--u) * 760); padding: calc(var(--u) * 10) calc(var(--u) * 24);
+         background: #0d1352; border: calc(var(--u) * 3) solid #cfd6ff; border-radius: calc(var(--u) * 10);
+         box-shadow: 0 0 0 calc(var(--u) * 2) #060a30; font-style: italic; color: #e7ebff; text-align: center;
+         font-size: calc(var(--u) * 19); }
+  #dir::after { content: " ▼"; font-style: normal; color: #ffd866; font-size: .7em; animation: blink 1s steps(2, start) infinite; }
+
+  #card { position: absolute; inset: 0; background: #05060f; display: flex; align-items: center; justify-content: center;
+          text-align: center; opacity: 1; transition: opacity .45s; pointer-events: none; padding: 0 calc(var(--u) * 60); }
+  #card.off { opacity: 0; }
+  #card a { pointer-events: auto; }
+  #card h1 { margin: 0; font-size: calc(var(--u) * 54); letter-spacing: .22em; color: #f1e6c6; font-weight: 400; }
+  #card h2 { margin: calc(var(--u) * 6) 0 0; font-size: calc(var(--u) * 28); font-weight: 400; color: #ffd866; letter-spacing: .08em; }
+  #card p  { margin: calc(var(--u) * 14) auto 0; font-size: calc(var(--u) * 19); color: #9fa8dc; max-width: calc(var(--u) * 660); line-height: 1.5; }
+  #card .go { margin-top: calc(var(--u) * 32); font: calc(var(--u) * 14)/1 ui-monospace, Menlo, monospace; color: #ffd866;
+              letter-spacing: .2em; animation: blink 1.1s steps(2, start) infinite; }
+  #card .small { font-size: calc(var(--u) * 14); color: #6a72a8; }
+  #card .btn { display: inline-block; margin-top: calc(var(--u) * 22); padding: calc(var(--u) * 10) calc(var(--u) * 22); border: calc(var(--u) * 2) solid #ffd866;
+               border-radius: calc(var(--u) * 8); color: #ffd866; text-decoration: none; font-size: calc(var(--u) * 20); background: #0d1352; }
+  #card .btn:hover { background: #17205f; }
+</style>
+</head>
+<body>
+<div id="app"><div id="row"><div id="col">
+  <div id="hud"><span><a id="home" href="richard-ii-index.html">RICHARD II</a><span id="where"></span></span><span id="nav"></span><button id="mode" type="button" data-mode="orig" title="Switch the dialogue between Shakespeare's words and a modern translation (T)"><span data-m="orig">Original</span><span data-m="mod">Modern</span></button><span id="count"></span></div>
+  <div id="bar"><i id="barfill"></i></div>
+  <div id="game">
+    <canvas id="cv" width="960" height="540"></canvas>
+    <div id="bubble"><span id="tag"></span><div id="who"></div><div id="txt"><span id="vis"></span><span id="hid"></span></div><div id="more">▼</div></div>
+    <svg id="tail" viewBox="0 0 960 540"><polygon id="tp" fill="#121b78"/><line id="tl1" stroke="#f4f4ff" stroke-width="3" stroke-linecap="round"/><line id="tl2" stroke="#f4f4ff" stroke-width="3" stroke-linecap="round"/></svg>
+    <div id="dir"></div>
+    <div id="card"><div id="cardbox"></div></div>
+    <div id="toast"></div>
+  </div>
+  <div id="hint">SPACE · click · → next &nbsp;|&nbsp; ← back &nbsp;|&nbsp; 1–4 scene &nbsp;|&nbsp; T original / modern &nbsp;|&nbsp; C cast panel &nbsp;|&nbsp; F fullscreen<span id="padhint"></span></div>
+  </div>
+  <aside id="side"><div id="sidein"></div></aside>
+</div></div>
+<noscript>This page needs JavaScript.</noscript>
+
+<script>
+(() => {
+'use strict';
+
+/* ================================================================ data */
+const DATA = {"act":2,"scenes":[{"id":"scene-2-1","location":"London. Ely House","events":[{"t":"dir","text":"Enter John of Gaunt, sick, with the Duke of York, etc."},{"t":"say","who":"GAUNT","post":[],"pages":["Will the King come, that I may breathe my last\nIn wholesome counsel to his unstaid youth?"],"modern_pages":["Will the King come, so I can spend my last breath giving wise advice to his unsettled youth?"]},{"t":"say","who":"YORK","post":[],"pages":["Vex not yourself, nor strive not with your breath;\nFor all in vain comes counsel to his ear."],"modern_pages":["Do not trouble yourself or waste your breath; advice reaches his ears in vain."]},{"t":"say","who":"GAUNT","post":[],"pages":["O, but they say the tongues of dying men\nEnforce attention like deep harmony.\nWhere words are scarce, they are seldom spent in vain;","For they breathe truth that breathe their words -in pain.\nHe that no more must say is listen'd more\nThan they whom youth and ease have taught to glose;","More are men's ends mark'd than their lives before.\nThe setting sun, and music at the close,\nAs the last taste of sweets, is sweetest last,\nWrit in remembrance more than things long past.","Though Richard my life's counsel would not hear,\nMy death's sad tale may yet undeaf his ear."],"modern_pages":["They say a dying man's words command attention like deep music. Few words are rarely wasted, because people in pain speak truth.","A man with no more to say is heard more than those taught by youth and comfort to flatter. People mark how a man ends more than how he lived.","Like a setting sun or a song's close, the last sweetness is sweetest and best remembered. Richard would not hear my advice in life; perhaps my dying words will open his ears."]},{"t":"say","who":"YORK","post":[],"pages":["No; it is stopp'd with other flattering sounds,\nAs praises, of whose taste the wise are fond,\nLascivious metres, to whose venom sound\nThe open ear of youth doth always listen;","Report of fashions in proud Italy,\nWhose manners still our tardy apish nation\nLimps after in base imitation.\nWhere doth the world thrust forth a vanity-","So it be new, there's no respect how vile-\nThat is not quickly buzz'd into his ears?\nThen all too late comes counsel to be heard\nWhere will doth mutiny with wit's regard.","Direct not him whose way himself will choose.\n'Tis breath thou lack'st, and that breath wilt thou lose."],"modern_pages":["No, his ears are blocked by flattery: praise, which even the wise enjoy; obscene songs, whose poison young ears always hear; and reports of Italian fashions, which our slow, ape-like nation limps after.","Is there any new vanity, however vile, not quickly buzzed into his ears? Advice comes too late when will rebels against reason. Do not direct a man set on his own way.","You lack breath and will only lose what you have."]},{"t":"say","who":"GAUNT","post":[],"pages":["Methinks I am a prophet new inspir'd,\nAnd thus expiring do foretell of him:\nHis rash fierce blaze of riot cannot last,\nFor violent fires soon burn out themselves;","Small showers last long, but sudden storms are short;\nHe tires betimes that spurs too fast betimes;\nWith eager feeding food doth choke the feeder;\nLight vanity, insatiate cormorant,","Consuming means, soon preys upon itself.\nThis royal throne of kings, this scept'red isle,\nThis earth of majesty, this seat of Mars,\nThis other Eden, demi-paradise,","This fortress built by Nature for herself\nAgainst infection and the hand of war,\nThis happy breed of men, this little world,\nThis precious stone set in the silver sea,","Which serves it in the office of a wall,\nOr as a moat defensive to a house,\nAgainst the envy of less happier lands;","This blessed plot, this earth, this realm, this England,\nThis nurse, this teeming womb of royal kings,\nFear'd by their breed, and famous by their birth,","Renowned for their deeds as far from home,\nFor Christian service and true chivalry,\nAs is the sepulchre in stubborn Jewry\nOf the world's ransom, blessed Mary's Son;","This land of such dear souls, this dear dear land,\nDear for her reputation through the world,\nIs now leas'd out-I die pronouncing it-\nLike to a tenement or pelting farm.","England, bound in with the triumphant sea,\nWhose rocky shore beats back the envious siege\nOf wat'ry Neptune, is now bound in with shame,\nWith inky blots and rotten parchment bonds;","That England, that was wont to conquer others,\nHath made a shameful conquest of itself.\nAh, would the scandal vanish with my life,\nHow happy then were my ensuing death!"],"modern_pages":["I feel like a newly inspired prophet, and dying I foretell: his wild blaze of excess cannot last, for violent fires burn out. Light showers last long, sudden storms are brief. Who spurs too fast tires early;","greedy eating chokes the eater. His fickle vanity, like an insatiable cormorant, consumes his means then preys on itself.","This royal throne of kings, this sceptred island, this majestic earth, this seat of war, this second Eden, half-paradise, this fortress Nature built against disease and war, this fortunate race, this little","world, this precious stone set in a silver sea that serves as wall or moat against envious lesser lands;","this blessed plot, this earth, this realm, this England, this nurse and fertile womb of kings, feared for their lineage, famous for their birth, renowned for deeds far from home in Christian service and true chivalry as far as Christ's tomb in stubborn Judea;","this land of precious souls, this dear, dear land, dear for its worldwide reputation, is now leased out—I die saying it—like a cheap tenement or farm.","England, ringed by the triumphant sea whose rocky shore beats back Neptune's envious siege, is now ringed by shame, inky contracts and rotten parchment bonds.","England, once conqueror of others, has shamefully conquered itself. If this disgrace could die with me, how happy my death would be!"]},{"t":"dir","text":"Enter King and Queen, Aumerle, Bushy, Green, Bagot, Ross, and Willoughby"},{"t":"say","who":"YORK","post":[],"pages":["The King is come; deal mildly with his youth,\nFor young hot colts being rag'd do rage the more."],"modern_pages":["The King is coming. Be gentle with his youth; young hot colts rage more when provoked."]},{"t":"say","who":"QUEEN","post":[],"pages":["How fares our noble uncle Lancaster?"],"modern_pages":["How is our noble uncle Lancaster?"]},{"t":"say","who":"KING RICHARD","post":[],"pages":["What comfort, man? How is't with aged Gaunt?"],"modern_pages":["What comfort can I offer? How is old Gaunt?"]},{"t":"say","who":"GAUNT","post":[],"pages":["O, how that name befits my composition!\nOld Gaunt, indeed; and gaunt in being old.\nWithin me grief hath kept a tedious fast;\nAnd who abstains from meat that is not gaunt?","For sleeping England long time have I watch'd;\nWatching breeds leanness, leanness is an gaunt.\nThe pleasure that some fathers feed upon\nIs my strict fast-I mean my children's looks;","And therein fasting, hast thou made me gaunt.\nGaunt am I for the grave, gaunt as a grave,\nWhose hollow womb inherits nought but bones."],"modern_pages":["How well that name fits me! Old Gaunt indeed, and gaunt with age. Grief has kept a long fast in me, and who abstains from food and is not gaunt? I have long watched over sleeping England;","watching breeds leanness, and leanness is gauntness. The pleasure some fathers feed on, the sight of their children, has been my strict fast, and by that fasting you made me gaunt.","I am gaunt for the grave, gaunt as a grave whose hollow belly holds only bones."]},{"t":"say","who":"KING RICHARD","post":[],"pages":["Can sick men play so nicely with their names?"],"modern_pages":["Can a sick man play so cleverly with his name?"]},{"t":"say","who":"GAUNT","post":[],"pages":["No, misery makes sport to mock itself:\nSince thou dost seek to kill my name in me,\nI mock my name, great king, to flatter thee."],"modern_pages":["No, misery amuses itself by mocking itself. Since you try to kill my name in me, I mock my name, great King, to flatter you."]},{"t":"say","who":"KING RICHARD","post":[],"pages":["Should dying men flatter with those that live?"],"modern_pages":["Should dying men flatter the living?"]},{"t":"say","who":"GAUNT","post":[],"pages":["No, no; men living flatter those that die."],"modern_pages":["No, no; the living flatter the dying."]},{"t":"say","who":"KING RICHARD","post":[],"pages":["Thou, now a-dying, sayest thou flatterest me."],"modern_pages":["You are dying, yet say you flatter me."]},{"t":"say","who":"GAUNT","post":[],"pages":["O, no! thou diest, though I the sicker be."],"modern_pages":["Oh no! You are dying, though I am sicker."]},{"t":"say","who":"KING RICHARD","post":[],"pages":["I am in health, I breathe, and see thee ill."],"modern_pages":["I am healthy, I breathe, and I see you are ill."]},{"t":"say","who":"GAUNT","post":[],"pages":["Now He that made me knows I see thee ill;\nIll in myself to see, and in thee seeing ill.\nThy death-bed is no lesser than thy land\nWherein thou liest in reputation sick;","And thou, too careless patient as thou art,\nCommit'st thy anointed body to the cure\nOf those physicians that first wounded thee:\nA thousand flatterers sit within thy crown,","Whose compass is no bigger than thy head;\nAnd yet, incaged in so small a verge,\nThe waste is no whit lesser than thy land.\nO, had thy grandsire with a prophet's eye","Seen how his son's son should destroy his sons,\nFrom forth thy reach he would have laid thy shame,\nDeposing thee before thou wert possess'd,\nWhich art possess'd now to depose thyself.","Why, cousin, wert thou regent of the world,\nIt were a shame to let this land by lease;\nBut for thy world enjoying but this land,\nIs it not more than shame to shame it so?","Landlord of England art thou now, not King.\nThy state of law is bondslave to the law;\nAnd thou-"],"modern_pages":["God who made me knows I see you ill: ill myself in looking, and seeing illness in you. Your deathbed is no less than your whole land, where you lie sick in reputation.","You careless patient, you entrust your anointed body to the physicians who first wounded you. A thousand flatterers sit in your crown, no bigger than your head, yet their waste is no less than your land.","Had your grandfather foreseen his grandson destroying his sons, he would have kept this shame from your reach and deposed you before you possessed the throne—you who possess it now only to depose yourself.","Cousin, even ruling the world, leasing this land would be shameful; ruling only this land, is it not more than shameful to disgrace it so? You are England's landlord now, not King.","Your legal state is enslaved to law, and you—"]},{"t":"say","who":"KING RICHARD","post":[],"pages":["A lunatic lean-witted fool,\nPresuming on an ague's privilege,\nDarest with thy frozen admonition\nMake pale our cheek, chasing the royal blood","With fury from his native residence.\nNow by my seat's right royal majesty,\nWert thou not brother to great Edward's son,","This tongue that runs so roundly in thy head\nShould run thy head from thy unreverent shoulders."],"modern_pages":["You mad, thin-witted fool, using a fever's licence, dare with cold warning to pale our cheek and drive royal blood furiously from its home.","By my throne's majesty, were you not brother to great Edward's son, that free-running tongue would send your head from your disrespectful shoulders."]},{"t":"say","who":"GAUNT","post":[],"pages":["O, Spare me not, my brother Edward's son,\nFor that I was his father Edward's son;\nThat blood already, like the pelican,\nHast thou tapp'd out, and drunkenly carous'd.","My brother Gloucester, plain well-meaning soul-\nWhom fair befall in heaven 'mongst happy souls!-\nMay be a precedent and witness good\nThat thou respect'st not spilling Edward's blood.","Join with the present sickness that I have;\nAnd thy unkindness be like crooked age,\nTo crop at once a too long withered flower.\nLive in thy shame, but die not shame with thee!","These words hereafter thy tormentors be!\nConvey me to my bed, then to my grave.\nLove they to live that love and honour have."],"modern_pages":["Do not spare me, my brother Edward's son, because I was his father Edward's son. You have already tapped that blood like a pelican and drunkenly gulped it.","My brother Gloucester, plain well-meaning soul—may heaven bless him among happy souls—proves you do not scruple to spill Edward's blood.","Join your unkindness to my sickness, like crooked age, and crop at once a too-long withered flower. Live in your shame, but may shame not die with you! Let these words torment you hereafter.","Carry me to bed, then grave. Let those with love and honour love to live."]},{"t":"dir","text":"Exit, borne out by his attendants"},{"t":"say","who":"KING RICHARD","post":[],"pages":["And let them die that age and sullens have;\nFor both hast thou, and both become the grave."],"modern_pages":["And let the aged and sullen die; you have both, and both suit the grave."]},{"t":"say","who":"YORK","post":[],"pages":["I do beseech your Majesty impute his words\nTo wayward sickliness and age in him.\nHe loves you, on my life, and holds you dear\nAs Harry Duke of Hereford, were he here."],"modern_pages":["I beg Your Majesty to blame his words on wayward sickness and age. He loves you, on my life, as dearly as Harry Duke of Hereford would if here."]},{"t":"say","who":"KING RICHARD","post":[],"pages":["Right, you say true: as Hereford's love, so his;\nAs theirs, so mine; and all be as it is."],"modern_pages":["Right, you speak truly: his love is like Hereford's, mine like theirs; let all stay as it is."]},{"t":"dir","text":"Enter Northumberland"},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["My liege, old Gaunt commends him to your\nMajesty."],"modern_pages":["My lord, old Gaunt sends respects to Your Majesty."]},{"t":"say","who":"KING RICHARD","post":[],"pages":["What says he?"],"modern_pages":["What does he say?"]},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["Nay, nothing; all is said.\nHis tongue is now a stringless instrument;\nWords, life, and all, old Lancaster hath spent."],"modern_pages":["Nothing; all is said. His tongue is a stringless instrument. Old Lancaster has spent words, life, and all."]},{"t":"say","who":"YORK","post":[],"pages":["Be York the next that must be bankrupt so!\nThough death be poor, it ends a mortal woe."],"modern_pages":["Let York be next bankrupt so! Though death is poor, it ends mortal woe."]},{"t":"say","who":"KING RICHARD","post":[],"pages":["The ripest fruit first falls, and so doth he;\nHis time is spent, our pilgrimage must be.\nSo much for that. Now for our Irish wars.\nWe must supplant those rough rug-headed kerns,","Which live like venom where no venom else\nBut only they have privilege to live.\nAnd for these great affairs do ask some charge,\nTowards our assistance we do seize to us","The plate, coin, revenues, and moveables,\nWhereof our uncle Gaunt did stand possess'd."],"modern_pages":["The ripest fruit falls first, and so does he. His time is spent; our journey must continue. Enough. Now our Irish wars.","We must drive out those rough shaggy-headed Irish soldiers, living like poison where only they may live.","These affairs need money, so we seize for our help the plate, coin, revenues and movables our uncle Gaunt possessed."]},{"t":"say","who":"YORK","post":[],"pages":["How long shall I be patient? Ah, how long\nShall tender duty make me suffer wrong?\nNot Gloucester's death, nor Hereford's banishment,\nNor Gaunt's rebukes, nor England's private wrongs,","Nor the prevention of poor Bolingbroke\nAbout his marriage, nor my own disgrace,\nHave ever made me sour my patient cheek\nOr bend one wrinkle on my sovereign's face.","I am the last of noble Edward's sons,\nOf whom thy father, Prince of Wales, was first.\nIn war was never lion rag'd more fierce,\nIn peace was never gentle lamb more mild,","Than was that young and princely gentleman.\nHis face thou hast, for even so look'd he,\nAccomplish'd with the number of thy hours;\nBut when he frown'd, it was against the French","And not against his friends. His noble hand\nDid win what he did spend, and spent not that\nWhich his triumphant father's hand had won.\nHis hands were guilty of no kindred blood,","But bloody with the enemies of his kin.\nO Richard! York is too far gone with grief,\nOr else he never would compare between-"],"modern_pages":["How long must I be patient? How long must tender duty make me suffer wrong?","Not Gloucester's death, Hereford's banishment, Gaunt's rebukes, England's private wrongs, the blocking of poor Bolingbroke's marriage, nor my own disgrace ever soured my patient cheek or wrinkled my sovereign's brow.","I am last of noble Edward's sons, whose first was your father the Prince of Wales. In war no lion raged fiercer, in peace no lamb was milder, than that young princely gentleman.","You have his face at his age, but his frowns were for the French, not friends. His noble hand won what he spent and did not spend his triumphant father's winnings.","His hands shed no kindred blood, only enemies'. O Richard! York is too far gone with grief, or he would never compare—"]},{"t":"say","who":"KING RICHARD","post":[],"pages":["Why, uncle, what's the matter?"],"modern_pages":["Why, uncle, what is the matter?"]},{"t":"say","who":"YORK","post":[],"pages":["O my liege,\nPardon me, if you please; if not, I, pleas'd\nNot to be pardoned, am content withal.\nSeek you to seize and gripe into your hands","The royalties and rights of banish'd Hereford?\nIs not Gaunt dead? and doth not Hereford live?\nWas not Gaunt just? and is not Harry true?\nDid not the one deserve to have an heir?","Is not his heir a well-deserving son?\nTake Hereford's rights away, and take from Time\nHis charters and his customary rights;\nLet not to-morrow then ensue to-day;","Be not thyself-for how art thou a king\nBut by fair sequence and succession?\nNow, afore God-God forbid I say true!-\nIf you do wrongfully seize Hereford's rights,","Call in the letters patents that he hath\nBy his attorneys-general to sue\nHis livery, and deny his off'red homage,\nYou pluck a thousand dangers on your head,","You lose a thousand well-disposed hearts,\nAnd prick my tender patience to those thoughts\nWhich honour and allegiance cannot think."],"modern_pages":["Oh my lord, pardon me if you please; if not, I am content unpardoned. Do you mean to seize the royalties and rights of banished Hereford? Is Gaunt not dead and Hereford alive? Was Gaunt not just and Harry true?","Did one not deserve an heir, and is his heir not deserving? Take Hereford's rights and you take Time's charters and customary rights; let tomorrow not follow today.","Be not yourself—for how are you King but by fair sequence and succession?","Before God—God forbid I speak true!—if you wrongfully seize Hereford's rights, cancel his letters patent allowing attorneys to claim his inheritance, and refuse his offered homage, you bring a thousand dangers","on your head, lose a thousand loyal hearts, and provoke my patience to thoughts honour and allegiance cannot think."]},{"t":"say","who":"KING RICHARD","post":[],"pages":["Think what you will, we seize into our hands\nHis plate, his goods, his money, and his lands."],"modern_pages":["Think what you like; we seize his plate, goods, money and lands."]},{"t":"say","who":"YORK","post":[],"pages":["I'll not be by the while. My liege, farewell.\nWhat will ensue hereof there's none can tell;\nBut by bad courses may be understood\nThat their events can never fall out good."],"modern_pages":["I will not stay for it. My lord, farewell. None can tell what follows, but bad courses never end well."]},{"t":"dir","text":"Exit"},{"t":"say","who":"KING RICHARD","post":[],"pages":["Go, Bushy, to the Earl of Wiltshire straight;\nBid him repair to us to Ely House\nTo see this business. To-morrow next\nWe will for Ireland; and 'tis time, I trow.","And we create, in absence of ourself,\nOur Uncle York Lord Governor of England;\nFor he is just, and always lov'd us well.","Come on, our queen; to-morrow must we part;\nBe merry, for our time of stay is short."],"modern_pages":["Go, Bushy, straight to the Earl of Wiltshire; bid him come to Ely House for this business. Tomorrow we leave for Ireland, and it is time.","In our absence we make Uncle York Lord Governor of England, for he is just and always loved us. Come, Queen; tomorrow we part. Be merry, our stay is short."]},{"t":"dir","text":"Flourish. Exeunt King, Queen, Bushy, Aumerle, Green, and Bagot"},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["Well, lords, the Duke of Lancaster is dead."],"modern_pages":["Well, lords, the Duke of Lancaster is dead."]},{"t":"say","who":"ROSS","post":[],"pages":["And living too; for now his son is Duke."],"modern_pages":["And alive too, for now his son is Duke."]},{"t":"say","who":"WILLOUGHBY","post":[],"pages":["Barely in title, not in revenues."],"modern_pages":["In title only, not revenues."]},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["Richly in both, if justice had her right."],"modern_pages":["Rich in both, if justice had its right."]},{"t":"say","who":"ROSS","post":[],"pages":["My heart is great; but it must break with silence,\nEre't be disburdened with a liberal tongue."],"modern_pages":["My heart is full but must break with silence before a free tongue unburdens it."]},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["Nay, speak thy mind; and let him ne'er speak\nmore\nThat speaks thy words again to do thee harm!"],"modern_pages":["No, speak your mind; may whoever repeats your words to harm you never speak again!"]},{"t":"say","who":"WILLOUGHBY","post":[],"pages":["Tends that thou wouldst speak to the Duke of\nHereford?\nIf it be so, out with it boldly, man;\nQuick is mine ear to hear of good towards him."],"modern_pages":["Is it about the Duke of Hereford? If so, say it boldly; my ear is eager for good of him."]},{"t":"say","who":"ROSS","post":[],"pages":["No good at all that I can do for him;\nUnless you call it good to pity him,\nBereft and gelded of his patrimony."],"modern_pages":["I can do him no good, unless pitying him, robbed of his inheritance, counts as good."]},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["Now, afore God, 'tis shame such wrongs are\nborne\nIn him, a royal prince, and many moe\nOf noble blood in this declining land.","The King is not himself, but basely led\nBy flatterers; and what they will inform,\nMerely in hate, 'gainst any of us an,","That will the King severely prosecute\n'Gainst us, our lives, our children, and our heirs."],"modern_pages":["Before God, it is shame such wrongs are borne by him, a royal prince, and many nobles in this declining land. The King is not himself but basely led by flatterers;","whatever they report in hatred against any of us, he will severely prosecute against us, our lives, children and heirs."]},{"t":"say","who":"ROSS","post":[],"pages":["The commons hath he pill'd with grievous taxes;\nAnd quite lost their hearts; the nobles hath he find\nFor ancient quarrels and quite lost their hearts."],"modern_pages":["He has plundered commons with heavy taxes and lost their hearts; fined nobles for old quarrels and lost theirs."]},{"t":"say","who":"WILLOUGHBY","post":[],"pages":["And daily new exactions are devis'd,\nAs blanks, benevolences, and I wot not what;\nBut what, a God's name, doth become of this?"],"modern_pages":["Daily new exactions are invented—blanks, benevolences, I know not what. In God's name, what becomes of it?"]},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["Wars hath not wasted it, for warr'd he hath\nnot,\nBut basely yielded upon compromise","That which his noble ancestors achiev'd with blows.\nMore hath he spent in peace than they in wars."],"modern_pages":["War has not wasted it, for he has not warred, but basely yielded by compromise what ancestors won by blows. He spent more in peace than they in wars."]},{"t":"say","who":"ROSS","post":[],"pages":["The Earl of Wiltshire hath the realm in farm."],"modern_pages":["The Earl of Wiltshire has the realm on lease."]},{"t":"say","who":"WILLOUGHBY","post":[],"pages":["The King's grown bankrupt like a broken man."],"modern_pages":["The King is bankrupt like a broken man."]},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["Reproach and dissolution hangeth over him."],"modern_pages":["Disgrace and ruin hang over him."]},{"t":"say","who":"ROSS","post":[],"pages":["He hath not money for these Irish wars,\nHis burdenous taxations notwithstanding,\nBut by the robbing of the banish'd Duke."],"modern_pages":["Despite burdensome taxes he has no money for Irish wars except by robbing the banished Duke."]},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["His noble kinsman-most degenerate king!\nBut, lords, we hear this fearful tempest sing,\nYet seek no shelter to avoid the storm;","We see the wind sit sore upon our sails,\nAnd yet we strike not, but securely perish."],"modern_pages":["His noble kinsman—most degenerate King! Lords, we hear this fearful storm yet seek no shelter; wind presses our sails yet we do not strike them, but calmly perish."]},{"t":"say","who":"ROSS","post":[],"pages":["We see the very wreck that we must suffer;\nAnd unavoided is the danger now\nFor suffering so the causes of our wreck."],"modern_pages":["We see the wreck we must suffer, and danger is unavoidable because we endured its causes."]},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["Not so; even through the hollow eyes of death\nI spy life peering; but I dare not say\nHow near the tidings of our comfort is."],"modern_pages":["Not so; through death's hollow eyes I spy life peering, but dare not say how near comfort's news is."]},{"t":"say","who":"WILLOUGHBY","post":[],"pages":["Nay, let us share thy thoughts as thou dost ours."],"modern_pages":["Share your thoughts as we share ours."]},{"t":"say","who":"ROSS","post":[],"pages":["Be confident to speak, Northumberland.\nWe three are but thyself, and, speaking so,\nThy words are but as thoughts; therefore be bold."],"modern_pages":["Speak confidently, Northumberland. We three are as yourself; your words are but thoughts, so be bold."]},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["Then thus: I have from Le Port Blanc, a bay\nIn Brittany, receiv'd intelligence\nThat Harry Duke of Hereford, Rainold Lord Cobham,\nThat late broke from the Duke of Exeter,","His brother, Archbishop late of Canterbury,\nSir Thomas Erpingham, Sir John Ramston,\nSir John Norbery, Sir Robert Waterton, and Francis Quoint-","All these, well furnish'd by the Duke of Britaine,\nWith eight tall ships, three thousand men of war,\nAre making hither with all due expedience,\nAnd shortly mean to touch our northern shore.","Perhaps they had ere this, but that they stay\nThe first departing of the King for Ireland.\nIf then we shall shake off our slavish yoke,\nImp out our drooping country's broken wing,","Redeem from broking pawn the blemish'd crown,\nWipe off the dust that hides our sceptre's gilt,\nAnd make high majesty look like itself,\nAway with me in post to Ravenspurgh;","But if you faint, as fearing to do so,\nStay and be secret, and myself will go."],"modern_pages":["Then: from Le Port Blanc, a bay in Brittany, I have intelligence that Harry Duke of Hereford, Rainold Lord Cobham lately escaped from the Duke of Exeter his brother the former Archbishop of Canterbury, Sir Thomas","Erpingham, Sir John Ramston, Sir John Norbery, Sir Robert Waterton and Francis Quoint—well furnished by the Duke of Brittany, with eight tall ships and three thousand soldiers—are coming speedily and will shortly land on our northern shore.","Perhaps they would have already, but wait for the King to leave for Ireland.","If we would shake off our slavish yoke, repair our drooping country's broken wing, redeem the blemished crown from pawn, wipe dust from our sceptre's gold and make majesty look itself, ride with me to Ravenspurgh.","If you faint in fear, stay secret and I go alone."]},{"t":"say","who":"ROSS","post":[],"pages":["To horse, to horse! Urge doubts to them that fear."],"modern_pages":["To horse! Save doubts for the fearful."]},{"t":"say","who":"WILLOUGHBY","post":[],"pages":["Hold out my horse, and I will first be there."],"modern_pages":["Hold out my horse; I will be first there."]},{"t":"dir","text":"Exeunt"}]},{"id":"scene-2-2","location":"Windsor Castle","events":[{"t":"dir","text":"Enter Queen, Bushy, and Bagot"},{"t":"say","who":"BUSHY","post":[],"pages":["Madam, your Majesty is too much sad.\nYou promis'd, when you parted with the King,\nTo lay aside life-harming heaviness\nAnd entertain a cheerful disposition."],"modern_pages":["Madam, Your Majesty is too sad. Parting from the King you promised to lay aside life-harming heaviness and be cheerful."]},{"t":"say","who":"QUEEN","post":[],"pages":["To please the King, I did; to please myself\nI cannot do it; yet I know no cause\nWhy I should welcome such a guest as grief,\nSave bidding farewell to so sweet a guest","As my sweet Richard. Yet again methinks\nSome unborn sorrow, ripe in fortune's womb,\nIs coming towards me, and my inward soul","With nothing trembles. At some thing it grieves\nMore than with parting from my lord the King."],"modern_pages":["To please the King I promised; to please myself I cannot. Yet I know no cause to welcome grief, except bidding farewell to so sweet a guest as my sweet Richard.","Still some unborn sorrow, ripe in fortune's womb, comes toward me and my soul trembles at something, grieving more than parting from my lord."]},{"t":"say","who":"BUSHY","post":[],"pages":["Each substance of a grief hath twenty shadows,\nWhich shows like grief itself, but is not so;\nFor sorrow's eye, glazed with blinding tears,\nDivides one thing entire to many objects,","Like perspectives which, rightly gaz'd upon,\nShow nothing but confusion-ey'd awry,\nDistinguish form. So your sweet Majesty,\nLooking awry upon your lord's departure,","Find shapes of grief more than himself to wail;\nWhich, look'd on as it is, is nought but shadows\nOf what it is not. Then, thrice-gracious Queen,","More than your lord's departure weep not-more is not seen;\nOr if it be, 'tis with false sorrow's eye,\nWhich for things true weeps things imaginary."],"modern_pages":["Every real grief has twenty shadows looking like grief but not so. Sorrow's eye, glazed with tears, splits one thing into many, like perspective pictures confusing straight-on but forming askew.","So you, looking askew at your lord's departure, find more grief-shapes than himself; seen truly, they are shadows of what is not.","Thrice-gracious Queen, weep no more than his departure—more is not seen, or only with false sorrow's eye weeping imaginary things for true."]},{"t":"say","who":"QUEEN","post":[],"pages":["It may be so; but yet my inward soul\nPersuades me it is otherwise. Howe'er it be,\nI cannot but be sad; so heavy sad","As-though, on thinking, on no thought I think-\nMakes me with heavy nothing faint and shrink."],"modern_pages":["It may be so, but my soul persuades me otherwise. However, I cannot but be sad, so heavily that though thinking of nothing, I faint and shrink with heavy nothing."]},{"t":"say","who":"BUSHY","post":[],"pages":["'Tis nothing but conceit, my gracious lady."],"modern_pages":["It is only imagination, gracious lady."]},{"t":"say","who":"QUEEN","post":[],"pages":["'Tis nothing less: conceit is still deriv'd\nFrom some forefather grief; mine is not so,\nFor nothing hath begot my something grief,\nOr something hath the nothing that I grieve;","'Tis in reversion that I do possess-\nBut what it is that is not yet known what,\nI cannot name; 'tis nameless woe, I wot."],"modern_pages":["It is nothing less: imagination derives from earlier grief; mine does not. Nothing begot my something-grief, or something has the nothing I grieve.","I possess it in reversion, but what it is, unknown yet, I cannot name; it is nameless woe."]},{"t":"dir","text":"Enter Green"},{"t":"say","who":"GREEN","post":[],"pages":["God save your Majesty! and well met, gentlemen.\nI hope the King is not yet shipp'd for Ireland."],"modern_pages":["God save Your Majesty! Well met, gentlemen. I hope the King has not yet sailed for Ireland."]},{"t":"say","who":"QUEEN","post":[],"pages":["Why hopest thou so? 'Tis better hope he is;\nFor his designs crave haste, his haste good hope.\nThen wherefore dost thou hope he is not shipp'd?"],"modern_pages":["Why hope so? Better hope he has; his designs need haste, haste good hope. Why hope he is not shipped?"]},{"t":"say","who":"GREEN","post":[],"pages":["That he, our hope, might have retir'd his power\nAnd driven into despair an enemy's hope\nWho strongly hath set footing in this land.\nThe banish'd Bolingbroke repeals himself,","And with uplifted arms is safe arriv'd\nAt Ravenspurgh."],"modern_pages":["That he, our hope, might withdraw his power and drive to despair an enemy's hope firmly footed here. Banished Bolingbroke repeals himself and with raised arms has safely arrived at Ravenspurgh."]},{"t":"say","who":"QUEEN","post":[],"pages":["Now God in heaven forbid!"],"modern_pages":["God in heaven forbid!"]},{"t":"say","who":"GREEN","post":[],"pages":["Ah, madam, 'tis too true; and that is worse,\nThe Lord Northumberland, his son young Henry Percy,\nThe Lords of Ross, Beaumond, and Willoughby,\nWith all their powerful friends, are fled to him."],"modern_pages":["Ah madam, too true; worse, Lord Northumberland, his son young Henry Percy, Lords Ross, Beaumond and Willoughby with powerful friends have fled to him."]},{"t":"say","who":"BUSHY","post":[],"pages":["Why have you not proclaim'd Northumberland\nAnd all the rest revolted faction traitors?"],"modern_pages":["Why have you not proclaimed Northumberland and the revolted faction traitors?"]},{"t":"say","who":"GREEN","post":[],"pages":["We have; whereupon the Earl of Worcester\nHath broken his staff, resign'd his stewardship,\nAnd all the household servants fled with him\nTo Bolingbroke."],"modern_pages":["We have; whereupon Earl of Worcester broke his staff, resigned stewardship, and household servants fled with him to Bolingbroke."]},{"t":"say","who":"QUEEN","post":[],"pages":["So, Green, thou art the midwife to my woe,\nAnd Bolingbroke my sorrow's dismal heir.\nNow hath my soul brought forth her prodigy;","And I, a gasping new-deliver'd mother,\nHave woe to woe, sorrow to sorrow join'd."],"modern_pages":["So Green, you are midwife to my woe, Bolingbroke my sorrow's dismal heir. My soul has borne its prodigy; I, gasping new-delivered mother, join woe to woe, sorrow to sorrow."]},{"t":"say","who":"BUSHY","post":[],"pages":["Despair not, madam."],"modern_pages":["Do not despair, madam."]},{"t":"say","who":"QUEEN","post":[],"pages":["Who shall hinder me?\nI will despair, and be at enmity\nWith cozening hope-he is a flatterer,\nA parasite, a keeper-back of death,","Who gently would dissolve the bands of life,\nWhich false hope lingers in extremity."],"modern_pages":["Who shall stop me? I will despair and oppose cheating hope—a flatterer, parasite, keeper-back of death gently dissolving life's bands, which false hope prolongs in extremity."]},{"t":"dir","text":"Enter York"},{"t":"say","who":"GREEN","post":[],"pages":["Here comes the Duke of York."],"modern_pages":["Here comes Duke of York."]},{"t":"say","who":"QUEEN","post":[],"pages":["With signs of war about his aged neck.\nO, full of careful business are his looks!\nUncle, for God's sake, speak comfortable words."],"modern_pages":["With war signs about his aged neck. His looks are full of anxious business! Uncle, for God's sake speak comforting words."]},{"t":"say","who":"YORK","post":[],"pages":["Should I do so, I should belie my thoughts.\nComfort's in heaven; and we are on the earth,\nWhere nothing lives but crosses, cares, and grief.\nYour husband, he is gone to save far off,","Whilst others come to make him lose at home.\nHere am I left to underprop his land,\nWho, weak with age, cannot support myself.","Now comes the sick hour that his surfeit made;\nNow shall he try his friends that flatter'd him."],"modern_pages":["If I did I would belie my thoughts. Comfort is in heaven; we are on earth where only troubles, cares and grief live. Your husband has gone to save far off while others come to make him lose at home.","I am left to prop his land, weak with age, unable to support myself. Now comes the sick hour his excess made; now he will test flattering friends."]},{"t":"dir","text":"Enter a Servingman"},{"t":"say","who":"SERVINGMAN","post":[],"pages":["My lord, your son was gone before I came."],"modern_pages":["My lord, your son had gone before I came."]},{"t":"say","who":"YORK","post":[],"pages":["He was-why so go all which way it will!\nThe nobles they are fled, the commons they are cold\nAnd will, I fear, revolt on Hereford's side.\nSirrah, get thee to Plashy, to my sister Gloucester;","Bid her send me presently a thousand pound.\nHold, take my ring."],"modern_pages":["He had—let all go whichever way! Nobles fled, commons cold and I fear will revolt to Hereford. Fellow, go to Plashy to my sister Gloucester; bid her send a thousand pounds at once. Take my ring."]},{"t":"say","who":"SERVINGMAN","post":[],"pages":["My lord, I had forgot to tell your lordship,\nTo-day, as I came by, I called there-\nBut I shall grieve you to report the rest."],"modern_pages":["My lord, I forgot: today passing I called there—but reporting rest will grieve you."]},{"t":"say","who":"YORK","post":[],"pages":["What is't, knave?"],"modern_pages":["What is it, fellow?"]},{"t":"say","who":"SERVINGMAN","post":[],"pages":["An hour before I came, the Duchess died."],"modern_pages":["An hour before I came, the Duchess died."]},{"t":"say","who":"YORK","post":[],"pages":["God for his mercy! what a tide of woes\nComes rushing on this woeful land at once!\nI know not what to do. I would to God,\nSo my untruth had not provok'd him to it,","The King had cut off my head with my brother's.\nWhat, are there no posts dispatch'd for Ireland?\nHow shall we do for money for these wars?\nCome, sister-cousin, I would say-pray, pardon me.","Go, fellow, get thee home, provide some carts,\nAnd bring away the armour that is there.\nGentlemen, will you go muster men?\nIf I know how or which way to order these affairs","Thus disorderly thrust into my hands,\nNever believe me. Both are my kinsmen.\nT'one is my sovereign, whom both my oath\nAnd duty bids defend; t'other again","Is my kinsman, whom the King hath wrong'd,\nWhom conscience and my kindred bids to right.\nWell, somewhat we must do.-Come, cousin,\nI'll dispose of you. Gentlemen, go muster up your men","And meet me presently at Berkeley.\nI should to Plashy too,\nBut time will not permit. All is uneven,\nAnd everything is left at six and seven."],"modern_pages":["God have mercy! What tide of woes rushes on this woeful land at once! I know not what to do. I wish—had my disloyalty not provoked him—the King had cut off my head with my brother's.","Are no messengers sent to Ireland? How get money for wars? Come sister—cousin I mean, pardon me. Go fellow home, provide carts, bring away armour there. Gentlemen, will you muster men?","If I know how to order affairs thus disorderly thrust on me, never believe me. Both are kinsmen: one my sovereign, oath and duty bid defend; other my kinsman wronged by King, conscience and kinship bid right.","Well, something must be done. Come cousin, I will dispose of you. Gentlemen, muster men and meet me presently at Berkeley. I should go to Plashy too but time forbids. All is uneven, everything in confusion."]},{"t":"dir","text":"Exit Servingman"},{"t":"dir","text":"Exeunt York and Queen"},{"t":"say","who":"BUSHY","post":[],"pages":["The wind sits fair for news to go to Ireland.\nBut none returns. For us to levy power\nProportionable to the enemy\nIs all unpossible."],"modern_pages":["Wind favours news to Ireland but none returns. Raising power equal to enemy is impossible."]},{"t":"say","who":"GREEN","post":[],"pages":["Besides, our nearness to the King in love\nIs near the hate of those love not the King."],"modern_pages":["Besides, nearness to King in love is nearness to hatred of those not loving King."]},{"t":"say","who":"BAGOT","post":[],"pages":["And that is the wavering commons; for their love\nLies in their purses; and whoso empties them,\nBy so much fills their hearts with deadly hate."],"modern_pages":["That is wavering commons; their love lies in purses, and who empties them fills hearts with deadly hatred."]},{"t":"say","who":"BUSHY","post":[],"pages":["Wherein the King stands generally condemn'd."],"modern_pages":["In which King stands generally condemned."]},{"t":"say","who":"BAGOT","post":[],"pages":["If judgment lie in them, then so do we,\nBecause we ever have been near the King."],"modern_pages":["If judgment lies in them, so do we, having always been near King."]},{"t":"say","who":"GREEN","post":[],"pages":["Well, I will for refuge straight to Bristow Castle.\nThe Earl of Wiltshire is already there."],"modern_pages":["I will go straight to Bristol Castle for refuge; Earl of Wiltshire is there."]},{"t":"say","who":"BUSHY","post":[],"pages":["Thither will I with you; for little office\nWill the hateful commons perform for us,\nExcept Eke curs to tear us all to pieces.\nWill you go along with us?"],"modern_pages":["I go with you; hateful commons will do little for us except like curs tear us to pieces. Will you come?"]},{"t":"say","who":"BAGOT","post":[],"pages":["No; I will to Ireland to his Majesty.\nFarewell. If heart's presages be not vain,\nWe three here part that ne'er shall meet again."],"modern_pages":["No, I go to Ireland to His Majesty. Farewell. If heart's forebodings are not vain, we three part never to meet again."]},{"t":"say","who":"BUSHY","post":[],"pages":["That's as York thrives to beat back Bolingbroke."],"modern_pages":["That depends on York beating back Bolingbroke."]},{"t":"say","who":"GREEN","post":[],"pages":["Alas, poor Duke! the task he undertakes\nIs numb'ring sands and drinking oceans dry.\nWhere one on his side fights, thousands will fly.\nFarewell at once-for once, for all, and ever."],"modern_pages":["Alas poor Duke! His task is counting sands and drinking oceans dry. Where one fights for him, thousands flee. Farewell at once—once, for all, forever."]},{"t":"say","who":"BUSHY","post":[],"pages":["Well, we may meet again."],"modern_pages":["Well, we may meet again."]},{"t":"say","who":"BAGOT","post":[],"pages":["I fear me, never."],"modern_pages":["I fear never."]},{"t":"dir","text":"Exeunt"}]},{"id":"scene-2-3","location":"Gloucestershire","events":[{"t":"dir","text":"Enter Bolingbroke and Northumberland, forces"},{"t":"say","who":"BOLINGBROKE","post":[],"pages":["How far is it, my lord, to Berkeley now?"],"modern_pages":["How far is it to Berkeley now, my lord?"]},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["Believe me, noble lord,\nI am a stranger here in Gloucestershire.\nThese high wild hills and rough uneven ways\nDraws out our miles, and makes them wearisome;","And yet your fair discourse hath been as sugar,\nMaking the hard way sweet and delectable.\nBut I bethink me what a weary way\nFrom Ravenspurgh to Cotswold will be found","In Ross and Willoughby, wanting your company,\nWhich, I protest, hath very much beguil'd\nThe tediousness and process of my travel.\nBut theirs is sweet'ned with the hope to have","The present benefit which I possess;\nAnd hope to joy is little less in joy\nThan hope enjoy'd. By this the weary lords","Shall make their way seem short, as mine hath done\nBy sight of what I have, your noble company."],"modern_pages":["Believe me, noble lord, I am a stranger in Gloucestershire.","These high wild hills and rough uneven ways stretch our miles and make them wearisome, yet your fair conversation has been like sugar, making the hard way sweet.","But I think what a weary way from Ravenspurgh to Cotswold Ross and Willoughby will find without your company, which has greatly beguiled my travel's tediousness.","Theirs is sweetened by hope of the benefit I possess, and hope of joy is little less joyful than joy enjoyed.","By now the weary lords will make their way seem short, as mine has, by sight of what I have—your noble company."]},{"t":"say","who":"BOLINGBROKE","post":[],"pages":["Of much less value is my company\nThan your good words. But who comes here?"],"modern_pages":["My company is worth far less than your good words. But who comes here?"]},{"t":"dir","text":"Enter Harry Percy"},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["It is my son, young Harry Percy,\nSent from my brother Worcester, whencesoever.\nHarry, how fares your uncle?"],"modern_pages":["My son, young Harry Percy, sent from my brother Worcester, wherever he is. Harry, how is your uncle?"]},{"t":"say","who":"PERCY","post":[],"pages":["I had thought, my lord, to have learn'd his health of\nyou."],"modern_pages":["I thought to learn his health from you, my lord."]},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["Why, is he not with the Queen?"],"modern_pages":["Why, is he not with the Queen?"]},{"t":"say","who":"PERCY","post":[],"pages":["No, my good lord; he hath forsook the court,\nBroken his staff of office, and dispers'd\nThe household of the King."],"modern_pages":["No, my good lord; he has forsaken court, broken his staff of office, and dispersed the King's household."]},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["What was his reason?\nHe was not so resolv'd when last we spake together."],"modern_pages":["What was his reason? He was not so resolved when we last spoke."]},{"t":"say","who":"PERCY","post":[],"pages":["Because your lordship was proclaimed traitor.\nBut he, my lord, is gone to Ravenspurgh,\nTo offer service to the Duke of Hereford;\nAnd sent me over by Berkeley, to discover","What power the Duke of York had levied there;\nThen with directions to repair to Ravenspurgh."],"modern_pages":["Because your lordship was proclaimed traitor.","But he has gone to Ravenspurgh to offer service to the Duke of Hereford, and sent me by Berkeley to discover what power the Duke of York had levied there, then to repair to Ravenspurgh with directions."]},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["Have you forgot the Duke of Hereford, boy?"],"modern_pages":["Have you forgotten the Duke of Hereford, boy?"]},{"t":"say","who":"PERCY","post":[],"pages":["No, my good lord; for that is not forgot\nWhich ne'er I did remember; to my knowledge,\nI never in my life did look on him."],"modern_pages":["No, my good lord; what was never remembered cannot be forgotten. To my knowledge I never saw him in my life."]},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["Then learn to know him now; this is the Duke."],"modern_pages":["Then learn to know him now; this is the Duke."]},{"t":"say","who":"PERCY","post":[],"pages":["My gracious lord, I tender you my service,\nSuch as it is, being tender, raw, and young;\nWhich elder days shall ripen, and confirm\nTo more approved service and desert."],"modern_pages":["My gracious lord, I offer you my service, such as it is, tender, raw and young, which elder days shall ripen and confirm to more approved service and desert."]},{"t":"say","who":"BOLINGBROKE","post":[],"pages":["I thank thee, gentle Percy; and be sure\nI count myself in nothing else so happy\nAs in a soul rememb'ring my good friends;\nAnd as my fortune ripens with thy love,","It shall be still thy true love's recompense.\nMy heart this covenant makes, my hand thus seals it."],"modern_pages":["I thank you, gentle Percy; be sure I count myself happy in nothing so much as a soul remembering my good friends. As my fortune ripens with your love, it shall always repay your true love.","My heart makes this covenant, my hand seals it."]},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["How far is it to Berkeley? And what stir\nKeeps good old York there with his men of war?"],"modern_pages":["How far to Berkeley? What stir does good old York keep there with his men of war?"]},{"t":"say","who":"PERCY","post":[],"pages":["There stands the castle, by yon tuft of trees,\nMann'd with three hundred men, as I have heard;","And in it are the Lords of York, Berkeley, and Seymour-\nNone else of name and noble estimate."],"modern_pages":["There stands the castle by that tuft of trees, manned with three hundred men as I have heard, and in it are Lords York, Berkeley and Seymour—none else of name and noble standing."]},{"t":"dir","text":"Enter Ross and Willoughby"},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["Here come the Lords of Ross and Willoughby,\nBloody with spurring, fiery-red with haste."],"modern_pages":["Here come Lords Ross and Willoughby, bloody with spurring, fiery-red with haste."]},{"t":"say","who":"BOLINGBROKE","post":[],"pages":["Welcome, my lords. I wot your love pursues\nA banish'd traitor. All my treasury\nIs yet but unfelt thanks, which, more enrich'd,\nShall be your love and labour's recompense."],"modern_pages":["Welcome, my lords. I know your love pursues a banished traitor. All my treasury is still unfelt thanks, which, when richer, shall repay your love and labour."]},{"t":"say","who":"ROSS","post":[],"pages":["Your presence makes us rich, most noble lord."],"modern_pages":["Your presence makes us rich, most noble lord."]},{"t":"say","who":"WILLOUGHBY","post":[],"pages":["And far surmounts our labour to attain it."],"modern_pages":["And far exceeds our labour to attain it."]},{"t":"say","who":"BOLINGBROKE","post":[],"pages":["Evermore thanks, the exchequer of the poor;\nWhich, till my infant fortune comes to years,\nStands for my bounty. But who comes here?"],"modern_pages":["Evermore thanks, the poor man's exchequer, which until my infant fortune comes of age stands for my bounty. But who comes here?"]},{"t":"dir","text":"Enter Berkeley"},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["It is my Lord of Berkeley, as I guess."],"modern_pages":["Lord Berkeley, I guess."]},{"t":"say","who":"BERKELEY","post":[],"pages":["My Lord of Hereford, my message is to you."],"modern_pages":["My Lord of Hereford, my message is to you."]},{"t":"say","who":"BOLINGBROKE","post":[],"pages":["My lord, my answer is-'to Lancaster';\nAnd I am come to seek that name in England;\nAnd I must find that title in your tongue\nBefore I make reply to aught you say."],"modern_pages":["My lord, my answer is “to Lancaster”; I have come to seek that name in England, and must find that title on your tongue before replying to anything you say."]},{"t":"say","who":"BERKELEY","post":[],"pages":["Mistake me not, my lord; 'tis not my meaning\nTo raze one title of your honour out.\nTo you, my lord, I come-what lord you will-\nFrom the most gracious regent of this land,","The Duke of York, to know what pricks you on\nTo take advantage of the absent time,\nAnd fright our native peace with self-borne arms."],"modern_pages":["Do not mistake me, my lord; I do not mean to erase any title of your honour.","To you, my lord—whatever lord you will—I come from the most gracious regent of this land, the Duke of York, to know what urges you to take advantage of the King's absence and frighten our native peace with arms you bear yourself."]},{"t":"dir","text":"Enter York, attended"},{"t":"say","who":"BOLINGBROKE","post":[],"pages":["I shall not need transport my words by you;\nHere comes his Grace in person. My noble uncle!"],"modern_pages":["I need not send my words through you; here comes his Grace in person. My noble uncle!"]},{"t":"dir","text":"Kneels"},{"t":"say","who":"YORK","post":[],"pages":["Show me thy humble heart, and not thy knee,\nWhose duty is deceivable and false."],"modern_pages":["Show me your humble heart, not your knee, whose duty is deceivable and false."]},{"t":"say","who":"BOLINGBROKE","post":[],"pages":["My gracious uncle!-"],"modern_pages":["My gracious uncle!—"]},{"t":"say","who":"YORK","post":[],"pages":["Tut, tut!\nGrace me no grace, nor uncle me no uncle.\nI am no traitor's uncle; and that word 'grace'\nIn an ungracious mouth is but profane.","Why have those banish'd and forbidden legs\nDar'd once to touch a dust of England's ground?\nBut then more 'why?'-why have they dar'd to march\nSo many miles upon her peaceful bosom,","Frighting her pale-fac'd villages with war\nAnd ostentation of despised arms?\nCom'st thou because the anointed King is hence?\nWhy, foolish boy, the King is left behind,","And in my loyal bosom lies his power.\nWere I but now lord of such hot youth\nAs when brave Gaunt, thy father, and myself\nRescued the Black Prince, that young Mars of men,","From forth the ranks of many thousand French,\nO, then how quickly should this arm of mine,\nNow prisoner to the palsy, chastise the\nAnd minister correction to thy fault!"],"modern_pages":["Tut, tut! Do not grace me or uncle me. I am no traitor's uncle, and “grace” in an ungracious mouth is profane. Why have those banished, forbidden legs dared touch England's dust?","More, why have they marched so many miles on her peaceful bosom, frightening pale-faced villages with war and display of despised arms? Do you come because the anointed King is away?","Foolish boy, the King is left behind, and his power lies in my loyal bosom.","Were I now in hot youth as when brave Gaunt your father and I rescued the Black Prince, that young Mars, from many thousand French, how quickly this arm, now prisoner to palsy, would chastise you and correct your fault!"]},{"t":"say","who":"BOLINGBROKE","post":[],"pages":["My gracious uncle, let me know my fault;\nOn what condition stands it and wherein?"],"modern_pages":["My gracious uncle, let me know my fault; on what condition does it stand, and wherein?"]},{"t":"say","who":"YORK","post":[],"pages":["Even in condition of the worst degree-\nIn gross rebellion and detested treason.\nThou art a banish'd man, and here art come","Before the expiration of thy time,\nIn braving arms against thy sovereign."],"modern_pages":["In the worst condition—gross rebellion and detested treason. You are banished and have come before your time expires, in defiant arms against your sovereign."]},{"t":"say","who":"BOLINGBROKE","post":[],"pages":["As I was banish'd, I was banish'd Hereford;\nBut as I come, I come for Lancaster.\nAnd, noble uncle, I beseech your Grace\nLook on my wrongs with an indifferent eye.","You are my father, for methinks in you\nI see old Gaunt alive. O, then, my father,\nWill you permit that I shall stand condemn'd\nA wandering vagabond; my rights and royalties","Pluck'd from my arms perforce, and given away\nTo upstart unthrifts? Wherefore was I born?\nIf that my cousin king be King in England,\nIt must be granted I am Duke of Lancaster.","You have a son, Aumerle, my noble cousin;\nHad you first died, and he been thus trod down,\nHe should have found his uncle Gaunt a father\nTo rouse his wrongs and chase them to the bay.","I am denied to sue my livery here,\nAnd yet my letters patents give me leave.\nMy father's goods are all distrain'd and sold;\nAnd these and all are all amiss employ'd.","What would you have me do? I am a subject,\nAnd I challenge law-attorneys are denied me;\nAnd therefore personally I lay my claim\nTo my inheritance of free descent."],"modern_pages":["As I was banished, I was banished Hereford; as I come, I come for Lancaster. Noble uncle, I beg your Grace to look on my wrongs impartially. You are my father, for in you I see old Gaunt alive.","Then, my father, will you allow me to stand condemned a wandering vagabond, my rights and royalties forcibly plucked and given to upstart wastrels? Why was I born?","If my cousin King is King in England, I must be granted Duke of Lancaster. You have a son, Aumerle, my noble cousin;","had you died first and he been trodden down so, he would have found uncle Gaunt a father to rouse his wrongs and chase them to bay. I am denied suit of my livery here though letters patent allow it.","My father's goods are distrained and sold, all misused. What would you have me do? I am a subject and challenge law—attorneys are denied me—so personally I claim my inheritance by free descent."]},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["The noble Duke hath been too much abused."],"modern_pages":["The noble Duke has been too much abused."]},{"t":"say","who":"ROSS","post":[],"pages":["It stands your Grace upon to do him right."],"modern_pages":["It is your Grace's duty to do him right."]},{"t":"say","who":"WILLOUGHBY","post":[],"pages":["Base men by his endowments are made great."],"modern_pages":["Base men are made great by his endowments."]},{"t":"say","who":"YORK","post":[],"pages":["My lords of England, let me tell you this:\nI have had feeling of my cousin's wrongs,\nAnd labour'd all I could to do him right;\nBut in this kind to come, in braving arms,","Be his own carver and cut out his way,\nTo find out right with wrong-it may not be;\nAnd you that do abet him in this kind\nCherish rebellion, and are rebels all."],"modern_pages":["My lords of England, let me tell you: I have felt my cousin's wrongs and laboured all I could to right him, but coming thus in defiant arms, carving his own way, finding right with wrong—it cannot be.","You who abet him cherish rebellion and are rebels all."]},{"t":"say","who":"NORTHUMBERLAND","post":[],"pages":["The noble Duke hath sworn his coming is\nBut for his own; and for the right of that\nWe all have strongly sworn to give him aid;\nAnd let him never see joy that breaks that oath!"],"modern_pages":["The noble Duke has sworn his coming is only for his own, and for that right we have all strongly sworn to aid him; may whoever breaks that oath never see joy!"]},{"t":"say","who":"YORK","post":[],"pages":["Well, well, I see the issue of these arms.\nI cannot mend it, I must needs confess,\nBecause my power is weak and all ill left;\nBut if I could, by Him that gave me life,","I would attach you all and make you stoop\nUnto the sovereign mercy of the King;\nBut since I cannot, be it known unto you\nI do remain as neuter. So, fare you well;","Unless you please to enter in the castle,\nAnd there repose you for this night."],"modern_pages":["Well, I see these arms' issue. I cannot mend it, I confess, because my power is weak and ill-provided;","but if I could, by Him who gave me life, I would arrest you all and make you stoop to the King's sovereign mercy. Since I cannot, know I remain neutral.","Farewell, unless you please enter the castle and rest there tonight."]},{"t":"say","who":"BOLINGBROKE","post":[],"pages":["An offer, uncle, that we will accept.\nBut we must win your Grace to go with us\nTo Bristow Castle, which they say is held\nBy Bushy, Bagot, and their complices,","The caterpillars of the commonwealth,\nWhich I have sworn to weed and pluck away."],"modern_pages":["An offer, uncle, we accept. But we must win your Grace to go with us to Bristol Castle, said to be held by Bushy, Bagot and their accomplices, the commonwealth's caterpillars, whom I have sworn to weed out."]},{"t":"say","who":"YORK","post":[],"pages":["It may be I will go with you; but yet I'll pause,\nFor I am loath to break our country's laws.\nNor friends nor foes, to me welcome you are.\nThings past redress are now with me past care."],"modern_pages":["Perhaps I will go with you, but I will pause, loath to break our country's laws. Neither friends nor foes, you are welcome to me. Things past redress are now past my care."]},{"t":"dir","text":"Exeunt"}]},{"id":"scene-2-4","location":"A camp in Wales","events":[{"t":"dir","text":"Enter Earl of Salisbury and a Welsh Captain"},{"t":"say","who":"CAPTAIN","post":[],"pages":["My Lord of Salisbury, we have stay'd ten days\nAnd hardly kept our countrymen together,\nAnd yet we hear no tidings from the King;\nTherefore we will disperse ourselves. Farewell."],"modern_pages":["My Lord of Salisbury, we have waited ten days and hardly kept our countrymen together, yet hear no news from the King; therefore we will disperse. Farewell."]},{"t":"say","who":"SALISBURY","post":[],"pages":["Stay yet another day, thou trusty Welshman;\nThe King reposeth all his confidence in thee."],"modern_pages":["Stay another day, trusty Welshman; the King places all confidence in you."]},{"t":"say","who":"CAPTAIN","post":[],"pages":["'Tis thought the King is dead; we will not stay.\nThe bay trees in our country are all wither'd,\nAnd meteors fright the fixed stars of heaven;\nThe pale-fac'd moon looks bloody on the earth,","And lean-look'd prophets whisper fearful change;\nRich men look sad, and ruffians dance and leap-\nThe one in fear to lose what they enjoy,\nThe other to enjoy by rage and war.","These signs forerun the death or fall of kings.\nFarewell. Our countrymen are gone and fled,\nAs well assur'd Richard their King is dead."],"modern_pages":["It is thought the King is dead; we will not stay.","Bay trees in our country are withered, meteors fright heaven's fixed stars, the pale moon looks bloody on earth, lean prophets whisper fearful change, rich men look sad and ruffians dance and leap—one fearing","to lose what they enjoy, the other to enjoy by rage and war. These signs forerun kings' death or fall. Farewell. Our countrymen are gone and fled, assured Richard their King is dead."]},{"t":"dir","text":"Exit"},{"t":"say","who":"SALISBURY","post":[],"pages":["Ah, Richard, with the eyes of heavy mind,\nI see thy glory like a shooting star\nFall to the base earth from the firmament!\nThe sun sets weeping in the lowly west,","Witnessing storms to come, woe, and unrest;\nThy friends are fled, to wait upon thy foes;\nAnd crossly to thy good all fortune goes."],"modern_pages":["Ah Richard, with heavy mind's eyes I see your glory like a shooting star fall to base earth from the firmament! The sun sets weeping in the lowly west, witnessing storms, woe and unrest to come.","Your friends have fled to wait on your foes, and all fortune goes crossly against your good."]},{"t":"dir","text":"Exit"}]}],"roles":{"KING RICHARD":"Richard II, King of England","GAUNT":"John of Gaunt, Duke of Lancaster · the King’s uncle","YORK":"Edmund, Duke of York · the King’s uncle","BOLINGBROKE":"Henry Bolingbroke, Duke of Hereford · Gaunt’s son","AUMERLE":"Duke of Aumerle · York’s son","MOWBRAY":"Thomas Mowbray, Duke of Norfolk","NORTHUMBERLAND":"Earl of Northumberland","PERCY":"Harry Percy · Northumberland’s son","QUEEN":"Isabel, Richard’s queen","BUSHY":"favourite of the King","BAGOT":"favourite of the King","GREEN":"favourite of the King","DUCHESS OF GLOUCESTER":"widow of Gaunt’s murdered brother","DUCHESS OF YORK":"York’s wife","MARSHAL":"Lord Marshal, master of the lists","ROSS":"a lord, later on Bolingbroke’s side","WILLOUGHBY":"a lord, later on Bolingbroke’s side","CARLISLE":"Bishop of Carlisle","SCROOP":"Sir Stephen Scroop","SALISBURY":"Earl of Salisbury","CAPTAIN":"a Welsh Captain","EXTON":"Sir Pierce of Exton","FITZWATER":"a lord","SURREY":"a lord","BERKELEY":"a lord","ABBOT":"Abbot of Westminster","GARDENER":"gardener to the Duke of York","LADY":"a lady attending the Queen","GROOM":"a groom of Richard’s stable","KEEPER":"keeper of the prison"}};
+const STAGING = ({
+  _meta: { place: 'England', intro: 'John of Gaunt lies dying, and the King\u2019s money is running short. The great lords are losing patience with a court that listens only to flatterers.',
+    after: 'Bolingbroke has landed in England, and the King\u2019s friends are falling away.' },
+  'scene-2-1': { bg: 'room', bgOpts: { night: true, wall: '#4a3a42', windows: [480], seed: 73 } },
+  'scene-2-2': { bg: 'room', bgOpts: { wall: '#5a6070', seed: 74 } },
+  'scene-2-3': { bg: 'countryside' },
+  'scene-2-4': { bg: 'camp', bgOpts: { dusk: true } },
+});
+const CAST = // Who's-on-stage panel for Richard II: descriptions written for the reader (not Shakespeare's text).
+// `text` is a string, or { actNumber: string }: the latest entry at or before the current act is used, and each describes the
+// character as that act BEGINS (so no later plot is given away). Roles come from roles.py.
+({
+  order: ['ric', 'bol', 'gaunt', 'york', 'aum', 'nor', 'percy', 'mow', 'queen', 'dgl', 'dyk', 'bushy', 'bagot', 'green', 'marsh', 'ross', 'will', 'carl', 'abbot',
+          'scroop', 'sal', 'capt', 'berk', 'surrey', 'fitz', 'exton', 'gard', 'lad1', 'groom', 'keeper', 'her1', 'her2',
+          'lords', 'attendants', 'soldiers', 'servants', 'officers'],
+  bios: {
+    ric:   { text: {
+      1: 'The young King of England, crowned as a boy. Graceful, eloquent, and utterly sure that kings answer only to God.',
+      2: 'Still sure of his divine right, and short of money for his wars. He listens to flatterers and has little patience for good advice.',
+      3: 'Home from Ireland to find his kingdom turning against him. His certainty is cracking, and he falls back on words.',
+      4: 'A king in the hands of his rival, being brought to Westminster. He has said he will give up the crown, and the question is how.',
+      5: 'No longer king. A prisoner with a great deal of time to think.' } },
+    bol:   { text: {
+      1: 'Henry Bolingbroke, Duke of Hereford and son of John of Gaunt. Popular, direct, and a proud accuser of Mowbray.',
+      2: 'Banished for six years, and watching from France as his father dies and his inheritance is in danger.',
+      3: 'Back in England with an army, saying he has come only for what is his. His demands are growing.',
+      4: 'In control of the kingdom, and the lords look to him. Everyone is waiting to see what he will ask for.',
+      5: 'King Henry IV, newly crowned. A strong ruler who has learned how fragile the crown can be.' } },
+    gaunt: { text: {
+      1: 'The King\u2019s uncle, old and respected, who loves England and his son. He is asked to judge a quarrel in which his own son is a party.',
+      2: 'Dying, and speaking his mind at last: the plain truth about the state of England and the King who is ruining it.' } },
+    york:  { text: {
+      1: 'Another of the King\u2019s uncles, Duke of York. Loyal and honest, but cautious and easily flustered.',
+      2: 'Torn between loyalty to the King and justice for his nephew. Honest, anxious, and not good in a crisis.',
+      3: 'Regent while the King is in Ireland, and badly out of his depth.',
+      4: 'Now on the side of the stronger party, he is sent to bring Richard to Westminster.',
+      5: 'He has changed sides out of duty, and finds that loyalty is not simple.' } },
+    aum:   { text: {
+      1: 'York\u2019s son, the Duke of Aumerle. A young courtier, close to the King and to his cousin Bolingbroke.',
+      4: 'Still Richard\u2019s friend, and still one of the few who dare say so.',
+      5: 'Caught between the old king and the new, and his father is watching.' } },
+    nor:   { text: {
+      2: 'Earl of Northumberland: ambitious, plain-spoken, and one of the first to turn on the King.',
+      3: 'Bolingbroke\u2019s most active supporter, and the man who carries his messages.',
+      4: 'A leading voice in Bolingbroke\u2019s party, and not a gentle one.',
+      5: 'A powerful lord in the new regime.' } },
+    percy: { text: 'Harry Percy, Northumberland\u2019s young son. Eager to serve Bolingbroke; he will be better known as Hotspur in the next play.' },
+    mow:   { text: 'Thomas Mowbray, Duke of Norfolk. A proud soldier accused of treason, and equally proud in answering the charge.' },
+    queen: { text: {
+      1: 'Isabel, Richard\u2019s young queen. She loves her husband and fears for him.',
+      2: 'Anxious without knowing why. A weight of sorrow is gathering over her.',
+      3: 'Still in England, waiting for news.',
+      5: 'A queen with a husband in danger and a country slipping from him.' } },
+    dgl:   { text: 'The Duchess of Gloucester, widow of Gaunt\u2019s brother. Her husband was murdered, and she wants Gaunt to do something about it.' },
+    dyk:   { text: 'York\u2019s wife and Aumerle\u2019s mother. Fierce for her family; there is little she will not do to protect her son.' },
+    bushy: { text: 'One of the King\u2019s favourites: clever, flattering, and well rewarded for it. Resented by the old nobility.' },
+    bagot: { text: 'One of the King\u2019s favourites, and very good at staying close to power.' },
+    green: { text: 'One of the King\u2019s favourites, and as loyal to him as it pays to be.' },
+    marsh: { text: 'The Lord Marshal, an officer of the court who runs the formal combat and its rules.' },
+    ross:  { text: 'A lord who watches the King\u2019s excesses with growing anger.' },
+    will:  { text: 'A lord who has had enough of the King\u2019s excesses.' },
+    carl:  { text: 'The Bishop of Carlisle: fearless, and a firm believer that a king is chosen by God.' },
+    abbot: { text: 'The Abbot of Westminster, a quiet man who has seen more than he says.' },
+    scroop:{ text: 'Sir Stephen Scroop, who has a message he would rather not deliver.' },
+    sal:   { text: 'The Earl of Salisbury, steadfast in his loyalty to the King, and waiting in Wales with an army.' },
+    capt:  { text: 'A Welsh captain with an army of loyal men, and growing doubts about their king.' },
+    berk:  { text: 'Lord Berkeley, who has been sent by the Regent to find out what Bolingbroke wants.' },
+    surrey:{ text: 'A young lord at Parliament, ready to take a side in a quarrel.' },
+    fitz:  { text: 'A lord with a sharp tongue and a quarrel to settle.' },
+    exton: { text: 'Sir Pierce of Exton, a knight who takes a hint very literally.' },
+    gard:  { text: 'The Duke of York\u2019s gardener: a plain man who sees the state of the kingdom in the state of a garden.' },
+    lad1:  { text: 'A lady in the Queen\u2019s household, trying to cheer her up.' },
+    groom: { text: 'A groom from the King\u2019s stable, who has come to see his old master.' },
+    keeper:{ text: 'The keeper of the prison, who does not enjoy his duties.' },
+    her1:  { text: 'A herald, who announces the combatants and their causes.' },
+    her2:  { text: 'A herald, who announces the combatants and their causes.' },
+  },
+  groups: {
+    lords:      { ids: ['lrd1', 'lrd2', 'lrd3'], name: 'Lords', single: 'Lord', text: 'Noblemen of England, whose loyalty goes to whoever seems strongest.' },
+    attendants: { ids: ['att1', 'att2', 'att3'], name: 'Attendants', single: 'Attendant', text: 'Members of the royal household.' },
+    soldiers:   { ids: ['rs1', 'rs2', 'bs1', 'bs2'], name: 'Soldiers', single: 'Soldier', text: 'Men at arms, who wear the colours of their lord.' },
+    servants:   { ids: ['sv1', 'sv2'], name: 'Servants', single: 'Servant', text: 'Household servants.' },
+    officers:   { ids: ['off1', 'off2', 'g1', 'g2'], name: 'Officers', single: 'Officer', text: 'Officers and guards.' },
+  },
+});
+const ACTS = [{"n": 1, "scenes": ["London. The palace", "London. The Duke of Lancaster's palace", "The lists at Coventry", "London. The court"]}, {"n": 2, "scenes": ["London. Ely House", "Windsor Castle", "Gloucestershire", "A camp in Wales"]}, {"n": 3, "scenes": ["Bolingbroke's camp at Bristol", "The coast of Wales. A castle in view", "Wales. Before Flint Castle", "The Duke of YORK's garden"]}, {"n": 4, "scenes": ["Westminster Hall"]}, {"n": 5, "scenes": ["London. A street leading to the Tower", "The Duke of YORK's palace", "Windsor Castle", "Windsor Castle", "Pomfret Castle. The dungeon of the Castle", "Windsor Castle"]}];            // [{n, scenes:[location,...]}] for every act: used for navigation
+const PLAY = // Per-play settings the engine needs (Richard II). Injected into template.html as `PLAY`.
+({
+  title: 'RICHARD II', key: 'richard2', prefix: 'richard-ii-act', index: 'richard-ii-index.html', nacts: 5,
+  credit: 'Shakespeare\u2019s words, exactly as written (Project Gutenberg #1776, public domain)',
+  modernNote: 'a modern-English paraphrase of every speech',
+  againAct: 'Begin again at Act I',
+  speaker: {
+    'KING RICHARD': 'ric', BOLINGBROKE: 'bol', GAUNT: 'gaunt', YORK: 'york', AUMERLE: 'aum', NORTHUMBERLAND: 'nor', 'DUCHESS OF GLOUCESTER': 'dgl',
+    'DUCHESS OF YORK': 'dyk', QUEEN: 'queen', MOWBRAY: 'mow', BUSHY: 'bushy', BAGOT: 'bagot', GREEN: 'green', PERCY: 'percy', MARSHAL: 'marsh',
+    ROSS: 'ross', WILLOUGHBY: 'will', CARLISLE: 'carl', SCROOP: 'scroop', GARDENER: 'gard', FITZWATER: 'fitz', EXTON: 'exton',
+    SERVANT: 'sv1', SERVINGMAN: 'sv1', GROOM: 'groom', KEEPER: 'keeper', SALISBURY: 'sal', SURREY: 'surrey', BERKELEY: 'berk', CAPTAIN: 'capt',
+    ABBOT: 'abbot', 'FIRST HERALD': 'her1', 'SECOND HERALD': 'her2', LADY: 'lad1', 'ANOTHER LORD': 'lrd1', ALL: '*',
+  },
+  speakerLabel: { CARLISLE: 'Bishop of Carlisle', ABBOT: 'Abbot of Westminster', MARSHAL: 'Lord Marshal', CAPTAIN: 'Welsh Captain', SERVINGMAN: 'Servingman' },
+  roleKey: {},
+  dpKey: { ric: 'KING RICHARD', bol: 'BOLINGBROKE', gaunt: 'GAUNT', york: 'YORK', aum: 'AUMERLE', nor: 'NORTHUMBERLAND', dgl: 'DUCHESS OF GLOUCESTER',
+    dyk: 'DUCHESS OF YORK', queen: 'QUEEN', mow: 'MOWBRAY', bushy: 'BUSHY', bagot: 'BAGOT', green: 'GREEN', percy: 'PERCY', marsh: 'MARSHAL',
+    ross: 'ROSS', will: 'WILLOUGHBY', carl: 'CARLISLE', scroop: 'SCROOP', gard: 'GARDENER', fitz: 'FITZWATER', exton: 'EXTON',
+    groom: 'GROOM', keeper: 'KEEPER', sal: 'SALISBURY', surrey: 'SURREY', berk: 'BERKELEY', capt: 'CAPTAIN', abbot: 'ABBOT', lad1: 'LADY' },
+  exitSpeaker: true, absorbHand: true,
+  extra: /^(att|sv|lrd|rs|bs|off|g)\d$/,
+  // "Flourish. Enter ..." / "Drums. Flourish and colours. Enter ...": the noise comes first, then the entrance
+  lead: /^(?:(?:Flourish|Drums|Trumpets?|The trumpets sound|A long flourish)[^.]*\.\s+)+(?=Re-?enter|Enter|Exit|Exeunt)/i,
+  // Who a stage direction means. Returns sprite ids in the order they are named.
+  resolve(text, present, entering, def, G) {
+    const t = text.replace(/\bas King\b/i, ' ');
+    const hits = [], at = (re) => { const m = re.exec(t); return m ? m.index : -1; };
+    const one = (re, id) => { const i = at(re); if (i >= 0) hits.push([i, [id]]); };
+    const NAMES = [[/\bRichard\b|\bthe King\b|\bKing\b/, 'ric'], [/\bBolingbroke\b/, 'bol'], [/\bGaunt\b/, 'gaunt'], [/(?<!Duchess of )\bYork\b/, 'york'],
+      [/\bAumerle\b/, 'aum'], [/\bNorthumberland\b/, 'nor'], [/\bPercy\b/, 'percy'], [/\bRoss\b/, 'ross'], [/\bWilloughby\b/, 'will'],
+      [/\bBushy\b/, 'bushy'], [/\bBagot\b/, 'bagot'], [/\bGreen\b/, 'green'], [/\bBerkeley\b/, 'berk'], [/\bSalisbury\b/, 'sal'], [/\bScroop\b/, 'scroop'],
+      [/\bFitzwater\b/, 'fitz'], [/\bSurrey\b/, 'surrey'], [/\bExton\b/, 'exton'], [/\bCarlisle\b/, 'carl'], [/\bAbbot\b/, 'abbot'], [/\bMowbray\b/, 'mow'],
+      [/\bMarshal\b/, 'marsh'], [/\bQueen\b/, 'queen'], [/\bGardener\b/, 'gard'], [/\bGroom\b/, 'groom'], [/\bKeeper\b/, 'keeper'], [/\bCaptain\b/, 'capt']];
+    for (const [re, id] of NAMES) one(re, id);
+    if (/Duchess of Gloucester/i.test(t)) one(/Duchess of Gloucester/i, 'dgl'); else one(/\bDuchess\b/i, def && def.duchess || 'dyk');
+    const grp = (re, ids, n) => { const i = at(re); if (i < 0) return;
+      hits.push([i, entering ? ids.filter(x => !present.has(x)).slice(0, n || 2) : ids.filter(x => present.has(x))]); };
+    if (/\bLadies\b/i.test(t)) hits.push([at(/\bLadies\b/i), ['lad1', 'lad2'].filter(x => !entering || !present.has(x))]); else one(/\bLady\b/i, 'lad1');
+    if (/\bHerald\b/i.test(t)) one(/\bHerald\b/i, 'her1');
+    grp(/\bservants\b/i, ['sv1', 'sv2']); if (!/\bservants\b/i.test(t)) grp(/\b(?:servant|servingman)\b/i, ['sv1'], 1);
+    grp(/\battendants?\b|\battended\b|\btrain\b/i, ['att1', 'att2']);
+    grp(/\bNobles\b|\bLords\b|\bothers\b|\betc\b/i, ['lrd1', 'lrd2']);
+    grp(/\bsoldiers\b/i, ['rs1', 'rs2']); grp(/\bforces\b/i, ['bs1', 'bs2']);
+    grp(/\bOfficers\b/i, ['off1', 'off2']); grp(/\bGuard\b/i, ['g1', 'g2']);
+    hits.sort((p, q) => p[0] - q[0]);
+    return [...new Set(hits.flatMap(h => h[1]))];
+  },
+});            // per-play settings: title, storage key, page names, cast tables (see play-*.js)
+const ACT = +DATA.act;
+const META = STAGING._meta || {};
+
+const W = 960, H = 540;
+const BUBBLE_BOTTOM = 176;          // speech bubbles live in the top band of the stage
+const CPS = 75;                     // typewriter speed (characters / second)
+
+/* Shared by the game pages and the index: the cast's look, and how to draw one sprite. */
+const U = 3;   // size of one sprite "pixel" on the 960x540 stage
+
+const CHARS = {
+  // ---- Venice
+  rod:   { name: 'Roderigo', skin: '#e8c9a4', hair: '#7a4a22', style: 'short', top: '#3b5ba8', trim: '#e8d27a', pants: '#2a2f55', hat: 'plume', hatc: '#2c3d78', sword: true },
+  iago:  { name: 'Iago', skin: '#dcb78d', hair: '#2a1c14', style: 'short', beard: '#2a1c14', goatee: true, top: '#2f6b4a', trim: '#c9a24a', pants: '#3a2a20', cloak: '#4a3626', sword: true },
+  bra:   { name: 'Brabantio', skin: '#e6c7a2', hair: '#c9c9d2', style: 'bald', beard: '#e8e8ee', robe: true, top: '#6a2f8a', trim: '#e8d27a', hat: 'senator', hatc: '#1d1230' },
+  oth:   { name: 'Othello', skin: '#6e4528', hair: '#17110e', style: 'short', top: '#f0efe8', trim: '#d4a82e', belt: '#d4a82e', pants: '#2b2f45', cloak: '#a8262e', sword: true },
+  cas:   { name: 'Cassio', skin: '#ebcaa5', hair: '#5a3a22', style: 'short', top: '#b7342f', trim: '#e8d27a', pants: '#2f3350', sword: true },
+  des:   { name: 'Desdemona', skin: '#f3d6bb', hair: '#b9823c', style: 'long', robe: true, top: '#f4efe6', trim: '#7aa0d8', belt: '#7aa0d8' },
+  duke:  { name: 'Duke', skin: '#e6c7a2', hair: '#d8d8e0', style: 'short', beard: '#d8d8e0', robe: true, top: '#b8302b', trim: '#e8c24a', hat: 'corno', hatc: '#b8302b' },
+  sen1:  { name: 'First Senator', short: 'Senator', skin: '#e0bf9a', hair: '#8e8e9a', style: 'bald', beard: '#8e8e9a', robe: true, top: '#7a2a3a', trim: '#d8c070', hat: 'senator', hatc: '#161616' },
+  sen2:  { name: 'Second Senator', short: 'Senator', skin: '#dcb995', hair: '#4b4038', style: 'short', robe: true, top: '#2f3f7a', trim: '#d8c070', hat: 'senator', hatc: '#161616' },
+  // ---- Cyprus and the rest of the household
+  emi:   { name: 'Emilia', skin: '#e9c9a6', hair: '#3b2a20', style: 'long', robe: true, top: '#8a4a36', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#ece4d0' },
+  mon:   { name: 'Montano', skin: '#dcb68c', hair: '#9a9aa6', style: 'short', beard: '#9a9aa6', top: '#2f5a4a', trim: '#c8b060', pants: '#2a2f2a', cloak: '#3a4a3a', sword: true },
+  bia:   { name: 'Bianca', skin: '#f0d0b0', hair: '#2a1810', style: 'long', robe: true, top: '#d0602f', trim: '#f0c860', belt: '#f0c860' },
+  gra:   { name: 'Gratiano', skin: '#e2c29c', hair: '#a8a8b4', style: 'bald', beard: '#a8a8b4', robe: true, top: '#2f4a8a', trim: '#d8c070', hat: 'senator', hatc: '#1a1a2a' },
+  lod:   { name: 'Lodovico', skin: '#e6c7a2', hair: '#3a2a20', style: 'short', top: '#4a2f6a', trim: '#e0c870', belt: '#e0c870', pants: '#1f1a2a', cloak: '#2a2038', hat: 'plume', hatc: '#241a3a', sword: true },
+  clown: { name: 'Clown', skin: '#e6c7a2', hair: '#8a3a2a', style: 'short', top: '#c8432f', trim: '#f0c030', belt: '#f0c030', pants: '#2f5fa8', hat: 'jester', hatc: '#2f9a5a' },
+  herald:{ name: 'Herald', skin: '#e0bd98', hair: '#4a3020', style: 'short', top: '#e8d27a', trim: '#b8302b', pants: '#3a2a20', hat: 'plume', hatc: '#b8302b', prop: 'trumpet' },
+  // ---- crowd and extras (grouped into one card in the cast panel)
+  off1:  { name: 'Officer', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', hat: 'helm', sword: true },
+  off2:  { name: 'Officer', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', hat: 'helm', sword: true },
+  co1:   { name: 'Officer', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', hat: 'helm', sword: true },
+  co2:   { name: 'Officer', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', hat: 'helm', sword: true },
+  g1:    { name: 'Officer', skin: '#e2c09c', hair: '#5a3a22', style: 'short', top: '#5b4a3a', trim: '#aa8a5a', pants: '#2f2a24', hat: 'helm', sword: true },
+  g2:    { name: 'Officer', skin: '#d6b08a', hair: '#1f1812', style: 'short', top: '#5b4a3a', trim: '#aa8a5a', pants: '#2f2a24', hat: 'helm', sword: true },
+  g3:    { name: 'Officer', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#5b4a3a', trim: '#aa8a5a', pants: '#2f2a24', hat: 'helm', sword: true },
+  g4:    { name: 'Officer', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#5b4a3a', trim: '#aa8a5a', pants: '#2f2a24', hat: 'helm', sword: true },
+  sv1:   { name: 'Servant', skin: '#e2c09c', hair: '#6a4a2a', style: 'short', top: '#8a6f4a', trim: '#b89a66', pants: '#3a3024', hat: 'cap', hatc: '#5a4630' },
+  sv2:   { name: 'Servant', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#7a7f5a', trim: '#aaa86a', pants: '#3a3024', hat: 'cap', hatc: '#4e5238' },
+  att1:  { name: 'Attendant', skin: '#e2c09c', hair: '#4a3020', style: 'short', top: '#4f5d7a', trim: '#aab6d8', pants: '#2a2f40', hat: 'cap', hatc: '#34405a' },
+  att2:  { name: 'Attendant', skin: '#d6b08a', hair: '#1f1812', style: 'short', top: '#4f6a5a', trim: '#aad8c0', pants: '#2a3a30', hat: 'cap', hatc: '#34503f' },
+  att3:  { name: 'Attendant', skin: '#e2c09c', hair: '#6a4a2a', style: 'short', top: '#7a5f7a', trim: '#d8b8d8', pants: '#2f2a3a', hat: 'cap', hatc: '#4e3a50' },
+  gen1:  { name: 'Gentleman', skin: '#e2c09c', hair: '#4a3020', style: 'short', top: '#3f6a8a', trim: '#d8c070', pants: '#2a3040', hat: 'cap', hatc: '#2a4a64' },
+  gen2:  { name: 'Gentleman', skin: '#d6b08a', hair: '#1f1812', style: 'short', top: '#8a5a3a', trim: '#d8c070', pants: '#2f2a24', hat: 'cap', hatc: '#5a3a24' },
+  gen3:  { name: 'Gentleman', skin: '#e6c7a2', hair: '#7a5a3a', style: 'short', top: '#5a7a4a', trim: '#d8c070', pants: '#2a3a2a', hat: 'cap', hatc: '#3a5a2a' },
+  gen4:  { name: 'Gentleman', skin: '#dcb68c', hair: '#2a2018', style: 'short', top: '#7a3a4a', trim: '#d8c070', pants: '#3a2a30', hat: 'cap', hatc: '#5a2434' },
+  mus1:  { name: 'Musician', skin: '#e2c09c', hair: '#5a3a22', style: 'short', top: '#6a4a8a', trim: '#e0c870', pants: '#2a2438', hat: 'beret', hatc: '#4a2f6a' },
+  mus2:  { name: 'Musician', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#3a6a6a', trim: '#e0c870', pants: '#243434', hat: 'beret', hatc: '#2a4a4a' },
+  mus3:  { name: 'Musician', skin: '#e6c7a2', hair: '#8a5a2a', style: 'short', top: '#8a6a3a', trim: '#e0c870', pants: '#34281a', hat: 'beret', hatc: '#5a4224' },
+  ppl1:  { name: 'Townsman', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#a07a4a', trim: '#c8aa78', pants: '#3a2c20', hat: 'cap', hatc: '#6a4a2a' },
+  ppl2:  { name: 'Townswoman', skin: '#e6c7a2', hair: '#4a2a1a', style: 'long', robe: true, top: '#a84a5a', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#ece4d0' },
+  ppl3:  { name: 'Townsman', skin: '#dcb68c', hair: '#7a5a3a', style: 'short', top: '#5a7a8a', trim: '#aac0c8', pants: '#2a3238', hat: 'cap', hatc: '#34505a' },
+  sailor:{ name: 'Sailor', skin: '#d7ad84', hair: '#6a4a2a', style: 'short', top: '#e8e6dc', trim: '#2f4f8f', pants: '#2f4f8f', hat: 'sailor' },
+  mess:  { name: 'Messenger', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#a8864a', trim: '#e8d27a', pants: '#4a3a24', hat: 'plume', hatc: '#6a4a2a' },
+};
+
+function shade(h, a) {
+  const n = parseInt(h.slice(1), 16);
+  const c = s => Math.max(0, Math.min(255, ((n >> s) & 255) + a));
+  return '#' + ((1 << 24) | (c(16) << 16) | (c(8) << 8) | c(0)).toString(16).slice(1);
+}
+
+/* Draw one character on canvas context `c`.
+   a: { spec, x, y (feet), face (+1/-1), alpha, phase, walking, speaking, drawn, torch, lying, mode }
+   lights: array; torches push a glow into it. */
+function drawActor(c, a, t, lights) {
+  const s = a.spec;
+  const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x * U, y * U, w * U, h * U); };
+  c.save(); c.globalAlpha = a.alpha;
+  const sw = a.walking ? Math.sin(a.phase) : 0;
+  const talk = a.speaking && Math.sin(t * 11) > 0;
+  const bob = a.lying ? 0 : a.walking ? -Math.abs(Math.sin(a.phase)) * 2 : (a.speaking && Math.sin(t * 5) > .75 ? -2 : 0);
+  if (a.lying) {                                  // lying on the floor (or a bed): rotate the whole figure
+    c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(a.x, a.y + 2, 46, 8, 0, 0, 7); c.fill();
+    c.translate(Math.round(a.x - 44 * a.face), Math.round(a.y - 14)); c.scale(a.face, 1); c.rotate(Math.PI / 2);
+  } else {
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(a.x, a.y, 8 * U, 2.2 * U, 0, 0, 7); c.fill();
+    c.translate(Math.round(a.x), Math.round(a.y + bob)); c.scale(a.face, 1);
+  }
+  if (s.cloak) { R(-6, -14, 12, 12, s.cloak); R(-6, -3, 12, 1, shade(s.cloak, -30)); }
+  if (s.robe) {
+    R(-6, -9, 12, 9, s.top); R(-6, -1, 12, 1, s.trim); R(-1, -9, 2, 8, shade(s.top, 25));
+    const f = sw > .3 ? 1 : 0; R(-3 + f, 0, 3, 1, '#1c1a1a'); R(1 - f, 0, 3, 1, '#1c1a1a');
+  } else {
+    const l = sw > .35 ? -1 : 0, r = sw < -.35 ? -1 : 0;
+    R(-4, -5 + l, 3, 4, s.pants); R(1, -5 + r, 3, 4, s.pants);
+    R(-4, -1 + l, 3, 1, '#1c1a1a'); R(1, -1 + r, 3, 1, '#1c1a1a');
+  }
+  R(-5, -14, 10, 9, s.top); R(-3, -14, 6, 1, s.trim); R(-5, -6, 10, 1, s.belt || s.trim);
+  if (s.sword && !a.drawn && !s.robe) R(-7, -9, 1, 6, '#6a5a44');            // scabbard
+  const ar = sw * 1.2 | 0;
+  const gesture = talk && a.mode !== 'window' && !a.torch && !a.drawn && !a.lying && !s.prop;
+  R(-7, -13 - ar, 2, 7, s.top); R(-7, -6 - ar, 2, 2, s.skin);
+  if (a.drawn)       { R(5, -18, 2, 5, s.top); R(5, -20, 2, 2, s.skin); R(7, -28, 1, 16, '#e6edf5'); R(6, -12, 3, 1, '#c8a02a'); R(7, -11, 1, 3, '#5a3b1f'); }
+  else if (a.torch)  { R(5, -13, 2, 5, s.top); R(5, -8, 2, 2, s.skin); R(7, -24, 1, 17, '#5a3b1f');
+                       const fl = 3 + (Math.random() * 2 | 0); R(6, -24 - fl, 3, fl + 1, '#ff8a1e'); R(7, -24 - fl + 1, 1, fl, '#ffe27a');
+                       if (!a.lying) lights.push({ x: a.x + 7 * U * a.face, y: a.y - 26 * U, r: 100, c: '255,170,70', a: .26 }); }
+  else if (s.prop === 'trumpet') { R(5, -18, 2, 5, s.top); R(5, -20, 2, 2, s.skin); R(7, -20, 9, 2, '#e8c24a'); R(15, -23, 3, 8, '#f0d060'); }
+  else if (gesture)  { R(5, -18, 2, 6, s.top); R(5, -20, 2, 2, s.skin); }
+  else               { R(5, -13 + ar, 2, 7, s.top); R(5, -6 + ar, 2, 2, s.skin); }
+  // head
+  R(-5, -23, 10, 9, s.skin);
+  const hair = s.hair;
+  if (s.style === 'long') { R(-6, -22, 4, 14, hair); R(-5, -25, 10, 3, hair); R(-2, -23, 6, 1, hair); }
+  else if (s.style === 'bald') { R(-5, -24, 10, 1, hair); R(-5, -23, 2, 5, hair); }
+  else { R(-5, -25, 10, 3, hair); R(-5, -22, 3, 5, hair); }
+  if (s.beard) { if (s.goatee) { R(1, -17, 4, 1, s.beard); R(2, -15, 3, 3, s.beard); } else { R(1, -17, 4, 1, s.beard); R(-2, -15, 7, 4, s.beard); } }
+  R(0, -19, 1, 2, '#16121a'); R(3, -19, 1, 2, '#16121a'); R(5, -17, 1, 2, shade(s.skin, -28));
+  if (talk) R(2, -16, 2, 2, '#5e1f1f'); else if (!s.beard) R(2, -16, 2, 1, shade(s.skin, -45));
+  switch (s.hat) {
+    case 'cap':     R(-6, -27, 12, 3, s.hatc); R(-6, -24, 12, 1, shade(s.hatc, -25)); break;
+    case 'beret':   R(-6, -26, 12, 3, s.hatc); R(-4, -28, 8, 2, s.hatc); R(-6, -24, 12, 1, shade(s.hatc, -25)); break;
+    case 'coif':    R(-6, -26, 12, 4, s.hatc); R(-7, -23, 3, 12, s.hatc); R(-6, -22, 2, 1, shade(s.hatc, -20)); break;
+    case 'jester':  R(-6, -27, 12, 3, s.hatc); R(-8, -31, 3, 5, s.hatc); R(5, -31, 3, 5, '#f0c030'); R(-9, -33, 2, 2, '#ffe060'); R(7, -33, 2, 2, '#ffe060'); break;
+    case 'plume':   R(-6, -27, 12, 3, s.hatc); R(-6, -24, 12, 1, shade(s.hatc, -25)); R(-8, -32, 2, 7, '#f2f2f2'); R(-9, -33, 2, 3, '#dcdcdc'); break;
+    case 'senator': R(-6, -26, 12, 2, s.hatc); R(-5, -29, 10, 3, s.hatc); break;
+    case 'corno':   R(-5, -27, 10, 4, s.hatc); R(-6, -24, 12, 1, '#e8c24a'); R(-8, -31, 4, 6, s.hatc); R(-9, -32, 2, 2, '#e8c24a'); R(-5, -27, 10, 1, '#d8584a'); break;
+    case 'helm':    R(-6, -28, 12, 5, '#8f98a8'); R(-6, -24, 12, 1, '#5d6676'); R(-1, -31, 2, 3, '#b8302b'); R(4, -23, 1, 4, '#8f98a8'); break;
+    case 'sailor':  R(-6, -27, 12, 3, '#2f4f8f'); R(-6, -24, 12, 1, '#f4f4f4'); break;
+    case 'crown':   R(-6, -27, 12, 3, '#e8c24a'); R(-6, -30, 3, 3, '#e8c24a'); R(-1, -31, 3, 4, '#e8c24a'); R(3, -30, 3, 3, '#e8c24a'); R(-1, -27, 2, 2, '#c8243a'); R(-6, -25, 12, 1, '#b8921e'); break;
+    case 'coronet': R(-6, -27, 12, 2, '#d8d8e4'); R(-6, -29, 2, 2, '#d8d8e4'); R(-1, -30, 2, 3, '#d8d8e4'); R(4, -29, 2, 2, '#d8d8e4'); R(-6, -25, 12, 1, '#9a9ab0'); break;
+    case 'mitre':   R(-6, -27, 12, 3, s.hatc); R(-5, -31, 10, 4, s.hatc); R(-3, -35, 6, 4, s.hatc); R(-1, -34, 2, 3, '#e8c24a'); R(-2, -33, 4, 1, '#e8c24a'); R(-6, -25, 12, 1, '#e8c24a'); break;
+    case 'hood':    R(-6, -27, 12, 4, s.hatc); R(-7, -24, 2, 8, s.hatc); R(5, -24, 2, 8, s.hatc); break;
+    case 'straw':   R(-8, -26, 16, 2, '#d8b860'); R(-5, -29, 10, 3, '#e6c878'); R(-5, -27, 10, 1, '#8a6a30'); break;
+    case 'veil':    R(-6, -26, 12, 3, s.hatc); R(-7, -23, 3, 15, s.hatc); R(4, -23, 3, 12, s.hatc); R(-4, -28, 8, 2, '#e8c24a'); break;
+  }
+  c.restore();
+}
+
+/* Richard II's company, added to the shared roster (see ../sprites.js for the drawing code and the notation). */
+Object.assign(CHARS, {
+  // ---- the crown
+  ric:   { name: 'King Richard', short: 'Richard', skin: '#f2d6bc', hair: '#d9b45c', style: 'long', robe: true, top: '#7a1f3a', trim: '#f4efe0', belt: '#e8c24a', hat: 'crown' },
+  ricd:  { name: 'King Richard', short: 'Richard', skin: '#ecd0b6', hair: '#d9b45c', style: 'long', robe: true, top: '#4a4a58', trim: '#9a9aaa', belt: '#6a6a7a' },
+  bol:   { name: 'Bolingbroke', skin: '#e2bf9a', hair: '#3a2616', style: 'short', beard: '#3a2616', top: '#2f4f8f', trim: '#e8c24a', belt: '#e8c24a', pants: '#2a2f45', cloak: '#8a1f2a', sword: true },
+  bolk:  { name: 'King Henry', short: 'Henry', skin: '#e2bf9a', hair: '#3a2616', style: 'short', beard: '#3a2616', robe: true, top: '#5a1f2f', trim: '#f4efe0', belt: '#e8c24a', hat: 'crown' },
+  queen: { name: 'The Queen', short: 'Queen', skin: '#f3d6bb', hair: '#8a5a2a', style: 'long', robe: true, top: '#2a5a8a', trim: '#e8d27a', belt: '#e8d27a', hat: 'coronet' },
+  // ---- the old dukes
+  gaunt: { name: 'John of Gaunt', short: 'Gaunt', skin: '#e0c4a4', hair: '#e8e8ee', style: 'bald', beard: '#e8e8ee', robe: true, top: '#2f4f7a', trim: '#c8c8d8', belt: '#c8c8d8', hat: 'coronet' },
+  york:  { name: 'Duke of York', short: 'York', skin: '#dcb892', hair: '#a4a4b0', style: 'bald', beard: '#a4a4b0', robe: true, top: '#6a4a2a', trim: '#c8a850', belt: '#c8a850', hat: 'cap', hatc: '#4a3220' },
+  dgl:   { name: 'Duchess of Gloucester', short: 'Duchess', skin: '#f0d0b8', hair: '#2a1c14', style: 'long', robe: true, top: '#2a2a32', trim: '#8a8a9a', belt: '#8a8a9a', hat: 'veil', hatc: '#1c1c24' },
+  dyk:   { name: 'Duchess of York', short: 'Duchess', skin: '#ecc9a8', hair: '#8e8e9a', style: 'long', robe: true, top: '#6a2f5a', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#ece4d0' },
+  // ---- the lords
+  aum:   { name: 'Aumerle', skin: '#ecd0b0', hair: '#b8903a', style: 'short', top: '#d8bc5a', trim: '#7a1f3a', belt: '#7a1f3a', pants: '#3a2f55', cloak: '#f0ead8', sword: true },
+  nor:   { name: 'Northumberland', short: 'Northumb.', skin: '#d8b48c', hair: '#3a3a42', style: 'short', beard: '#3a3a42', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', cloak: '#2a2a38', sword: true },
+  percy: { name: 'Harry Percy', short: 'Percy', skin: '#e8c9a4', hair: '#7a4a22', style: 'short', top: '#8a3a2a', trim: '#d8c070', pants: '#2f3a2a', cloak: '#2f3a2a', sword: true },
+  ross:  { name: 'Lord Ross', short: 'Ross', skin: '#e2c09c', hair: '#4a3020', style: 'short', beard: '#4a3020', goatee: true, top: '#2f6a5a', trim: '#d8c070', pants: '#243a34', cloak: '#1f4a40', sword: true },
+  will:  { name: 'Lord Willoughby', short: 'Willoughby', skin: '#d6b08a', hair: '#2a2018', style: 'short', top: '#5a4a8a', trim: '#d8c070', pants: '#2f2a44', cloak: '#3a2f5a', sword: true },
+  mow:   { name: 'Mowbray', skin: '#d8b48c', hair: '#1f1812', style: 'short', beard: '#1f1812', top: '#3a3a44', trim: '#c8c8d8', pants: '#22222c', cloak: '#7a1f2a', hat: 'helm', sword: true },
+  marsh: { name: 'Lord Marshal', short: 'Marshal', skin: '#dcb68c', hair: '#8a8a96', style: 'short', beard: '#8a8a96', top: '#7a5a2a', trim: '#e8d27a', pants: '#3a2a20', hat: 'cap', hatc: '#4a2f1a' },
+  her1:  { name: 'Herald', skin: '#e0bd98', hair: '#4a3020', style: 'short', top: '#e8d27a', trim: '#b8302b', pants: '#3a2a20', hat: 'plume', hatc: '#b8302b', prop: 'trumpet' },
+  her2:  { name: 'Herald', skin: '#dcb68c', hair: '#2a2018', style: 'short', top: '#e8d27a', trim: '#2f4f8f', pants: '#3a2a20', hat: 'plume', hatc: '#2f4f8f', prop: 'trumpet' },
+  surrey:{ name: 'Surrey', skin: '#ecd0b0', hair: '#8a5a2a', style: 'short', top: '#7a5a8a', trim: '#e8d27a', pants: '#2f2a44', cloak: '#4a3a5a', sword: true },
+  fitz:  { name: 'Fitzwater', skin: '#e2c09c', hair: '#5a3a22', style: 'short', beard: '#5a3a22', top: '#2a6a7a', trim: '#d8c070', pants: '#1f3a42', cloak: '#1f4a58', sword: true },
+  sal:   { name: 'Earl of Salisbury', short: 'Salisbury', skin: '#dcb892', hair: '#a8a8b4', style: 'short', beard: '#a8a8b4', top: '#5a6a8a', trim: '#c8c8d8', pants: '#2f3550', cloak: '#3a4a6a', sword: true },
+  capt:  { name: 'Welsh Captain', short: 'Captain', skin: '#d8b48c', hair: '#6a4a2a', style: 'short', top: '#4a6a3a', trim: '#aab080', pants: '#2f3a24', hat: 'cap', hatc: '#3a5a2a', sword: true },
+  berk:  { name: 'Lord Berkeley', short: 'Berkeley', skin: '#e0c09c', hair: '#8a8a96', style: 'short', beard: '#8a8a96', top: '#7a6a4a', trim: '#d8c070', pants: '#3a3020', cloak: '#4a3a2a', sword: true },
+  scroop:{ name: 'Sir Stephen Scroop', short: 'Scroop', skin: '#e4cdb6', hair: '#2a2a2a', style: 'short', top: '#3a3a4a', trim: '#8a8a9a', pants: '#22222c', cloak: '#1c1c26' },
+  exton: { name: 'Sir Pierce of Exton', short: 'Exton', skin: '#d0aa84', hair: '#1a1410', style: 'short', beard: '#1a1410', goatee: true, top: '#3a2a24', trim: '#8a6a4a', pants: '#1f1a18', cloak: '#2a1c18', sword: true },
+  // ---- the Church
+  carl:  { name: 'Bishop of Carlisle', short: 'Carlisle', skin: '#e0c4a4', hair: '#c0c0c8', style: 'bald', beard: '#c0c0c8', robe: true, top: '#ece8e0', trim: '#7a1f3a', belt: '#7a1f3a', hat: 'mitre', hatc: '#ece8e0' },
+  abbot: { name: 'Abbot of Westminster', short: 'Abbot', skin: '#dcc09c', hair: '#8a8a96', style: 'bald', robe: true, top: '#34343a', trim: '#6a6a74', belt: '#6a6a74', hat: 'hood', hatc: '#26262c' },
+  // ---- the favourites
+  bushy: { name: 'Bushy', skin: '#ecd0b0', hair: '#3a2a1c', style: 'short', top: '#a06a2a', trim: '#e8d27a', pants: '#2a2a3a', hat: 'plume', hatc: '#8a2a4a' },
+  bagot: { name: 'Bagot', skin: '#e2c09c', hair: '#5a3a22', style: 'short', top: '#3f7a8a', trim: '#d8c070', pants: '#243a40', hat: 'cap', hatc: '#2a5a68' },
+  green: { name: 'Green', skin: '#e8c9a4', hair: '#8a4a22', style: 'short', top: '#2f7a4a', trim: '#e8d27a', pants: '#243a2a', hat: 'beret', hatc: '#1f5a34' },
+  // ---- others with a name or a speech
+  lad1:  { name: 'Lady', skin: '#f0d0b0', hair: '#4a2a1a', style: 'long', robe: true, top: '#8a4a6a', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#ece4d0' },
+  lad2:  { name: 'Lady', skin: '#ecc9a8', hair: '#2a1a14', style: 'long', robe: true, top: '#4a6a5a', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#ece4d0' },
+  gard:  { name: 'Gardener', skin: '#d8b48c', hair: '#b8b8a8', style: 'short', top: '#6a7a3a', trim: '#a89a5a', pants: '#4a3a2a', hat: 'straw' },
+  groom: { name: 'Groom', skin: '#e2c09c', hair: '#4a3a2a', style: 'short', top: '#8a6a4a', trim: '#b89a66', pants: '#3a3024', hat: 'cap', hatc: '#5a4630' },
+  keeper:{ name: 'Keeper', skin: '#d9b48c', hair: '#2a2018', style: 'short', beard: '#2a2018', top: '#4a4a50', trim: '#8a8a90', pants: '#2a2a30', hat: 'cap', hatc: '#34343a' },
+  // ---- crowd (grouped into one card in the cast panel)
+  lrd1:  { name: 'Lord', skin: '#e2c09c', hair: '#5a3a22', style: 'short', top: '#5a3a6a', trim: '#d8c070', pants: '#2a2038', cloak: '#3a2a4a', sword: true },
+  lrd2:  { name: 'Lord', skin: '#d9b48c', hair: '#2a2018', style: 'short', beard: '#2a2018', top: '#3a5a4a', trim: '#d8c070', pants: '#243a2f', cloak: '#2a4a3a', sword: true },
+  lrd3:  { name: 'Lord', skin: '#e6c7a2', hair: '#8a8a96', style: 'short', beard: '#8a8a96', top: '#7a4a3a', trim: '#d8c070', pants: '#3a2a20', cloak: '#5a3a2a', sword: true },
+  rs1:   { name: 'Soldier', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#8a3a3a', trim: '#c8c8d0', pants: '#3a3f52', hat: 'helm', sword: true },
+  rs2:   { name: 'Soldier', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#8a3a3a', trim: '#c8c8d0', pants: '#3a3f52', hat: 'helm', sword: true },
+  bs1:   { name: 'Soldier', skin: '#e2c09c', hair: '#5a3a22', style: 'short', top: '#3a5a9a', trim: '#c8c8d0', pants: '#3a3f52', hat: 'helm', sword: true },
+  bs2:   { name: 'Soldier', skin: '#d6b08a', hair: '#1f1812', style: 'short', top: '#3a5a9a', trim: '#c8c8d0', pants: '#3a3f52', hat: 'helm', sword: true },
+});
+
+
+// who the script calls a speaker -> sprite id ('*' = the whole company)
+const SPEAKER = PLAY.speaker || { Roderigo: 'rod', Iago: 'iago', Brabantio: 'bra', Othello: 'oth', Cassio: 'cas', Desdemona: 'des',
+  Duke: 'duke', 'Duke Senator': 'duke', 'First Senator': 'sen1', 'Second Senator': 'sen2', 'First Officer': 'off1',
+  Sailor: 'sailor', Messenger: 'mess', Montano: 'mon', Emilia: 'emi', Bianca: 'bia', Gratiano: 'gra', Lodovico: 'lod',
+  Clown: 'clown', Herald: 'herald', 'First Gentleman': 'gen1', 'Second Gentleman': 'gen2', 'Third Gentleman': 'gen3',
+  'Fourth Gentleman': 'gen4', 'Second Gentlemen': 'gen2', Gentlemen: 'gen1', 'First Musician': 'mus1', All: '*' };
+const SPEAKER_LABEL = PLAY.speakerLabel || { 'Duke Senator': 'Duke & Senator', 'Second Gentlemen': 'Second Gentleman' };
+const ROLE_KEY = PLAY.roleKey || { Duke: 'Duke of Venice' };   // speaker -> Dramatis Personae entry
+const DP_KEY = PLAY.dpKey || { oth: 'Othello', des: 'Desdemona', iago: 'Iago', rod: 'Roderigo', bra: 'Brabantio', cas: 'Cassio', duke: 'Duke of Venice',
+  emi: 'Emilia', mon: 'Montano', bia: 'Bianca', gra: 'Gratiano', lod: 'Lodovico', clown: 'Clown' };
+
+/* ================================================================ helpers */
+const $ = id => document.getElementById(id);
+const cv = $('cv'); const ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const roman = n => ['', 'I', 'II', 'III', 'IV', 'V'][+n] || n;
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function mkCanvas() { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }
+
+/* ================================================================ backdrops */
+function sky(c, r, mx, my) {
+  const g = c.createLinearGradient(0, 0, 0, 372);
+  g.addColorStop(0, '#060919'); g.addColorStop(.6, '#161d4a'); g.addColorStop(1, '#2d3668');
+  c.fillStyle = g; c.fillRect(0, 0, W, 372);
+  for (let i = 0; i < 110; i++) { c.fillStyle = `rgba(255,255,240,${.25 + r() * .6})`; const s = r() < .15 ? 2 : 1; c.fillRect(r() * W | 0, r() * 230 | 0, s, s); }
+  const g2 = c.createRadialGradient(mx, my, 6, mx, my, 120);
+  g2.addColorStop(0, 'rgba(240,235,200,.35)'); g2.addColorStop(1, 'rgba(240,235,200,0)');
+  c.fillStyle = g2; c.fillRect(mx - 120, my - 120, 240, 240);
+  c.fillStyle = '#f4eed0'; c.beginPath(); c.arc(mx, my, 30, 0, 7); c.fill();
+  c.fillStyle = 'rgba(180,170,130,.45)'; c.beginPath(); c.arc(mx - 9, my - 6, 6, 0, 7); c.arc(mx + 10, my + 8, 4, 0, 7); c.fill();
+}
+function daySky(c, r, sx, sy) {
+  const g = c.createLinearGradient(0, 0, 0, 372); g.addColorStop(0, '#5aa6e6'); g.addColorStop(1, '#d4ebf6');
+  c.fillStyle = g; c.fillRect(0, 0, W, 372);
+  const s = c.createRadialGradient(sx, sy, 4, sx, sy, 150); s.addColorStop(0, 'rgba(255,250,210,.9)'); s.addColorStop(1, 'rgba(255,250,210,0)');
+  c.fillStyle = s; c.fillRect(sx - 150, sy - 150, 300, 300); c.fillStyle = '#fffbe0'; c.beginPath(); c.arc(sx, sy, 26, 0, 7); c.fill();
+  for (let i = 0; i < 7; i++) { const x = r() * W, y = 30 + r() * 130; c.fillStyle = 'rgba(255,255,255,.75)';
+    for (let k = 0; k < 4; k++) { c.beginPath(); c.ellipse(x + k * 26, y + (k % 2) * 6, 34, 12, 0, 0, 7); c.fill(); } }
+}
+function skyline(c, r, x0, x1, base) {
+  c.fillStyle = '#10163a';
+  for (let x = x0; x < x1; x += 34) { const h = 30 + r() * 80; c.fillRect(x, base - h, 32, h + 40); }
+  c.fillRect(x0 + 90, base - 190, 32, 230);                           // campanile
+  c.beginPath(); c.moveTo(x0 + 82, base - 190); c.lineTo(x0 + 130, base - 190); c.lineTo(x0 + 106, base - 230); c.fill();
+  c.beginPath(); c.arc(x0 + 320, base, 56, Math.PI, 0); c.fill();     // dome
+  c.fillRect(x0 + 316, base - 78, 8, 22);
+}
+function houseRow(c, r, x0, x1, base, pal) {
+  let x = x0;
+  while (x < x1) {
+    const w = 90 + r() * 50 | 0, h = 120 + r() * 60 | 0, col = pal[r() * pal.length | 0];
+    c.fillStyle = col; c.fillRect(x, base - h, w, h);
+    c.fillStyle = shade(col, -28); c.fillRect(x, base - h, w, 8);
+    for (let wy = base - h + 26; wy < base - 20; wy += 38)
+      for (let wx = x + 14; wx < x + w - 20; wx += 30) {
+        const lit = r() < .4;
+        c.fillStyle = lit ? '#f0bd55' : '#161933'; c.fillRect(wx, wy, 14, 22);
+        c.fillStyle = shade(col, -45); c.fillRect(wx + 6, wy, 2, 22); c.fillRect(wx, wy + 10, 14, 2);
+      }
+    x += w + 3;
+  }
+}
+function canal(c, r, x0, x1, y0, y1, mx) {
+  const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#1b2b62'); g.addColorStop(1, '#0c1438');
+  c.fillStyle = g; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+  for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(230,225,190,${.08 + r() * .22})`; c.fillRect(mx - 14 + r() * 28 | 0, y0 + 2 + r() * (y1 - y0 - 4) | 0, 6 + r() * 14 | 0, 2); }
+  c.fillStyle = '#4a4860'; c.fillRect(x0, y1 - 4, x1 - x0, 6);
+}
+function cobbles(c, r, y0, top, bot, tone) {
+  const g = c.createLinearGradient(0, y0, 0, H); g.addColorStop(0, top || '#34334a'); g.addColorStop(1, bot || '#1b1a2a');
+  c.fillStyle = g; c.fillRect(0, y0, W, H - y0);
+  const t = tone || [70, 68, 90]; let y = y0, row = 0;
+  while (y < H) {
+    const h = 12 + (y - y0) * .11; let x = -(row % 2) * 20 - r() * 20;
+    while (x < W) { const w = 30 + r() * 26; c.fillStyle = `rgba(${t[0] + r() * 30 | 0},${t[1] + r() * 30 | 0},${t[2] + r() * 30 | 0},.35)`;
+      c.fillRect(x + 1, y + 1, w - 2, h - 2); x += w; }
+    y += h; row++;
+  }
+}
+function windowBlock(c, x, y, w, h, lit) {
+  c.fillStyle = '#d8c79e'; c.fillRect(x - w / 2 - 8, y - h / 2 - 8, w + 16, h + 16);
+  c.fillStyle = lit ? '#f6c960' : '#171a3a'; c.fillRect(x - w / 2, y - h / 2, w, h);
+  c.fillStyle = '#7a5a30'; c.fillRect(x - 2, y - h / 2, 4, h); c.fillRect(x - w / 2, y - 2, w, 4);
+}
+function archDoor(c, cx, base, w, h, col) {
+  c.fillStyle = '#9a8a8c'; c.fillRect(cx - w / 2 - 8, base - h - w / 2 - 8, w + 16, h + w / 2 + 8);
+  c.fillStyle = col; c.fillRect(cx - w / 2, base - h, w, h);
+  c.beginPath(); c.arc(cx, base - h, w / 2, Math.PI, 0); c.fill();
+  c.fillStyle = shade(col, 30); c.fillRect(cx - 2, base - h - w / 2, 4, h + w / 2);
+  c.fillStyle = '#c8a850'; for (let i = 0; i < 5; i++) { c.fillRect(cx - w / 2 + 6, base - h + 10 + i * 16, 3, 3); c.fillRect(cx + w / 2 - 9, base - h + 10 + i * 16, 3, 3); }
+  c.fillStyle = '#8a7a8c'; c.fillRect(cx - w / 2 - 12, base - 6, w + 24, 8);
+}
+function lantern(c, x, y) { c.fillStyle = '#2a2430'; c.fillRect(x - 1, y - 22, 2, 14); c.fillStyle = '#ffd37a'; c.fillRect(x - 5, y - 8, 10, 14); c.fillStyle = '#2a2430'; c.fillRect(x - 6, y - 10, 12, 3); c.fillRect(x - 6, y + 5, 12, 3); }
+function ship(c, x, y, s, col) {
+  c.fillStyle = col; c.beginPath(); c.moveTo(x - 62 * s, y - 4 * s); c.lineTo(x + 72 * s, y); c.lineTo(x + 50 * s, y + 22 * s); c.lineTo(x - 46 * s, y + 22 * s); c.fill();
+  c.fillRect(x - 2 * s, y - 100 * s, 4 * s, 100 * s); c.fillRect(x - 40 * s, y - 70 * s, 3 * s, 70 * s);
+  c.fillStyle = '#d8cfb8'; c.beginPath(); c.moveTo(x + 4 * s, y - 96 * s); c.lineTo(x + 46 * s, y - 80 * s); c.lineTo(x + 40 * s, y - 28 * s); c.lineTo(x + 4 * s, y - 24 * s); c.fill();
+  c.beginPath(); c.moveTo(x - 36 * s, y - 66 * s); c.lineTo(x - 8 * s, y - 58 * s); c.lineTo(x - 10 * s, y - 24 * s); c.lineTo(x - 36 * s, y - 22 * s); c.fill();
+}
+function stoneWall(c, x, y, w, h, col, lines) {
+  c.fillStyle = col; c.fillRect(x, y, w, h); c.fillStyle = lines || 'rgba(0,0,0,.16)';
+  for (let yy = y + 22, row = 0; yy < y + h; yy += 22, row++) { c.fillRect(x, yy, w, 2); for (let xx = x + (row % 2) * 30; xx < x + w; xx += 60) c.fillRect(xx, yy - 22, 2, 22); }
+}
+function battlements(c, x, y, w, col) { c.fillStyle = col; for (let xx = x; xx < x + w; xx += 36) c.fillRect(xx, y - 18, 22, 18); }
+function palm(c, x, base, h) {
+  c.fillStyle = '#6a4a2a'; c.beginPath(); c.moveTo(x - 6, base); c.quadraticCurveTo(x + 14, base - h / 2, x + 4, base - h); c.lineTo(x + 12, base - h); c.quadraticCurveTo(x + 26, base - h / 2, x + 8, base); c.fill();
+  c.fillStyle = '#2f7a3a';
+  for (const a of [-2.6, -2.0, -1.4, -.8, -.2, .4]) { c.beginPath(); c.moveTo(x + 8, base - h); c.quadraticCurveTo(x + 8 + Math.cos(a) * 40, base - h + Math.sin(a) * 40 - 10, x + 8 + Math.cos(a) * 78, base - h + Math.sin(a) * 50 + 18); c.quadraticCurveTo(x + 8 + Math.cos(a) * 40, base - h + Math.sin(a) * 40 + 6, x + 8, base - h + 4); c.fill(); }
+}
+
+// Standing places. Principals use `front` (two rows); crowd characters use `back`, along the sides.
+const FRONT = [[240, 455], [320, 455], [400, 455], [480, 455], [560, 455], [640, 455], [720, 455],
+               [280, 492], [360, 492], [440, 492], [520, 492], [600, 492], [680, 492]];
+const BACK = { L: [[100, 430], [175, 462], [100, 494], [175, 512]], R: [[860, 430], [785, 462], [860, 494], [785, 512]] };
+
+const BACKDROPS = {
+  street1() {
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(7);
+    sky(c, r, 150, 78); skyline(c, r, 30, 640, 330);
+    houseRow(c, r, -10, 640, 344, ['#3a3148', '#4a3b4e', '#33384f', '#463a3a']);
+    canal(c, r, 0, 630, 340, 372, 160);
+    c.fillStyle = '#7b5642'; c.fillRect(630, 40, 330, 332);                      // Brabantio's house
+    c.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 62; y < 372; y += 24) c.fillRect(630, y, 330, 2);
+    c.fillStyle = '#a08566'; c.fillRect(622, 32, 346, 14);
+    windowBlock(c, 735, 140, 84, 96, true);
+    c.fillStyle = '#3d5a3a'; c.fillRect(735 - 42 - 8 - 26, 140 - 56, 24, 112); c.fillRect(735 + 42 + 10, 140 - 56, 24, 112);
+    windowBlock(c, 880, 140, 40, 70, false); windowBlock(c, 670, 140, 40, 70, false);
+    windowBlock(c, 690, 300, 44, 56, false); windowBlock(c, 760, 300, 44, 56, false);
+    archDoor(c, 880, 372, 56, 86, '#4a2c1a'); lantern(c, 826, 318);
+    cobbles(c, r, 372);
+    const fg = mkCanvas(), f = fg.getContext('2d');                               // window sill, over the actor in the window
+    f.fillStyle = '#b39a76'; f.fillRect(735 - 56, 140 + 48 - 2, 112, 12);
+    f.fillStyle = '#8c7556'; f.fillRect(735 - 56, 140 + 58, 112, 4);
+    for (let x = -50; x <= 50; x += 20) { f.fillStyle = '#c8b290'; f.fillRect(735 + x - 2, 140 + 40, 4, 8); }
+    return { bg, layers: [{ y: 232, img: fg }], door: { x: 880, y: 372 }, win: { x: 735, y: 140, w: 84, h: 96 },
+      night: .28, lights: [{ x: 735, y: 150, r: 170, c: '255,205,100', a: .4 }, { x: 826, y: 320, r: 150, c: '255,190,90', a: .35 }] };
+  },
+
+  street2() {
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(23);
+    sky(c, r, 820, 76); skyline(c, r, 300, 960, 330);
+    houseRow(c, r, 300, 700, 340, ['#3a3f58', '#463a4a', '#2f3a4a']);
+    canal(c, r, 300, 700, 330, 372, 520);
+    c.fillStyle = '#5c5a70'; c.fillRect(330, 262, 350, 74);                       // bridge
+    c.fillStyle = '#74728a'; c.fillRect(322, 250, 366, 14);
+    for (let x = 330; x < 680; x += 22) { c.fillStyle = '#74728a'; c.fillRect(x, 236, 8, 16); }
+    c.fillRect(322, 234, 366, 5);
+    const g = c.createLinearGradient(0, 290, 0, 336); g.addColorStop(0, '#0e1540'); g.addColorStop(1, '#1b2b62');
+    c.fillStyle = g; c.beginPath(); c.ellipse(505, 337, 104, 56, 0, Math.PI, 0); c.fill();
+    c.fillStyle = '#5a4468'; c.fillRect(0, 20, 330, 352);                         // left block with a door
+    c.fillStyle = 'rgba(0,0,0,.2)'; for (let y = 44; y < 372; y += 24) c.fillRect(0, y, 330, 2);
+    c.fillStyle = '#7a6288'; c.fillRect(0, 12, 340, 14);
+    for (const x of [60, 130, 200]) { windowBlock(c, x, 110, 40, 62, x !== 130); windowBlock(c, x, 230, 40, 62, x === 60); }
+    archDoor(c, 270, 372, 56, 86, '#3e2a3a'); lantern(c, 218, 290);
+    c.fillStyle = '#4b5a6e'; c.fillRect(690, 40, 270, 332);                       // right block with an archway
+    c.fillStyle = 'rgba(0,0,0,.2)'; for (let y = 64; y < 372; y += 24) c.fillRect(690, y, 270, 2);
+    c.fillStyle = '#6a7a90'; c.fillRect(682, 32, 286, 14);
+    windowBlock(c, 740, 130, 40, 62, true); windowBlock(c, 900, 130, 40, 62, false); windowBlock(c, 740, 250, 40, 62, false);
+    c.fillStyle = '#0a0d24'; c.fillRect(820, 262, 60, 110); c.beginPath(); c.arc(850, 262, 30, Math.PI, 0); c.fill();
+    lantern(c, 704, 300);
+    cobbles(c, r, 372);
+    return { bg, layers: [], door: { x: 270, y: 372 }, night: .28,
+      lights: [{ x: 218, y: 296, r: 150, c: '255,190,90', a: .35 }, { x: 704, y: 306, r: 150, c: '255,190,90', a: .35 }, { x: 740, y: 140, r: 120, c: '255,200,100', a: .3 }] };
+  },
+
+  chamber() {
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(5);
+    c.fillStyle = '#5b4a3f'; c.fillRect(0, 0, W, 300);
+    c.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 36; y < 220; y += 36) c.fillRect(0, y, W, 2);
+    for (let row = 0; row < 6; row++) for (let x = (row % 2) * 40; x < W; x += 80) c.fillRect(x, 36 + row * 36 - 36, 2, 36);
+    c.fillStyle = '#3e2a20'; c.fillRect(0, 214, W, 86);
+    c.fillStyle = '#4e3626'; for (let x = 12; x < W; x += 92) c.fillRect(x, 224, 76, 66);
+    c.fillStyle = '#7a5a36'; c.fillRect(0, 210, W, 6);
+    for (const x of [130, 290, 670, 830]) {
+      c.fillStyle = '#8a7a6a'; c.fillRect(x - 40, 28, 80, 150); c.beginPath(); c.arc(x, 28, 40, Math.PI, 0); c.fill();
+      const g = c.createLinearGradient(0, 0, 0, 170); g.addColorStop(0, '#0b1240'); g.addColorStop(1, '#222c64');
+      c.fillStyle = g; c.fillRect(x - 32, 30, 64, 142); c.beginPath(); c.arc(x, 30, 32, Math.PI, 0); c.fill();
+      c.fillStyle = '#8a7a6a'; c.fillRect(x - 2, 0, 4, 172); c.fillRect(x - 32, 100, 64, 4);
+      c.fillStyle = 'rgba(255,255,230,.7)'; for (let i = 0; i < 6; i++) c.fillRect(x - 28 + r() * 56 | 0, 20 + r() * 140 | 0, 2, 2);
+    }
+    c.fillStyle = '#7a1f2a'; c.fillRect(430, 8, 100, 190); c.beginPath(); c.moveTo(430, 198); c.lineTo(480, 170); c.lineTo(530, 198); c.fill();
+    c.strokeStyle = '#e8c24a'; c.lineWidth = 4; c.strokeRect(436, 14, 88, 176);
+    c.fillStyle = '#e8c24a'; c.beginPath(); c.moveTo(480, 60); c.lineTo(504, 100); c.lineTo(480, 140); c.lineTo(456, 100); c.fill();
+    c.fillStyle = '#7a1f2a'; c.beginPath(); c.moveTo(480, 76); c.lineTo(493, 100); c.lineTo(480, 124); c.lineTo(467, 100); c.fill();
+    for (const x of [0, 920]) { c.fillStyle = '#8a7a6a'; c.fillRect(x, 0, 40, 300); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x + 28, 0, 12, 300); c.fillStyle = '#a89886'; c.fillRect(x - 4, 0, 48, 14); c.fillRect(x - 4, 286, 48, 14); }
+    for (const [x, d] of [[40, 1], [880, -1]]) { c.fillStyle = '#7a1f2a'; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + d * 46, 0); c.lineTo(x + d * 18, 130); c.lineTo(x, 300); c.fill(); }
+    const rows = [300, 322, 348, 378, 412, 452, 500, 540];
+    for (let i = 0; i < rows.length - 1; i++) {
+      const y0 = rows[i], y1 = rows[i + 1], tw = 50 + i * 12;
+      for (let x = -((i * 17) % tw); x < W; x += tw) { c.fillStyle = (((x + (i * 17) % tw) / tw | 0) + i) % 2 ? '#bfae92' : '#6e5a46'; c.fillRect(x, y0, tw, y1 - y0); }
+    }
+    c.fillStyle = 'rgba(20,8,0,.22)'; c.fillRect(0, 300, W, 240);
+    const vg = c.createLinearGradient(0, 300, 0, 340); vg.addColorStop(0, 'rgba(0,0,0,.35)'); vg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = vg; c.fillRect(0, 300, W, 40);
+    c.fillStyle = '#5a4a3a'; c.fillRect(380, 270, 200, 54);
+    c.fillStyle = '#7a1f2a'; c.fillRect(380, 268, 200, 30);
+    c.fillStyle = '#8a7a66'; c.fillRect(390, 322, 180, 8); c.fillStyle = '#76664f'; c.fillRect(400, 330, 160, 8);
+    const tb = mkCanvas(), t = tb.getContext('2d');
+    t.fillStyle = '#3a2418'; t.beginPath(); t.moveTo(322, 262); t.lineTo(638, 262); t.lineTo(668, 290); t.lineTo(292, 290); t.fill();
+    t.fillStyle = '#2f5a3a'; t.beginPath(); t.moveTo(330, 266); t.lineTo(630, 266); t.lineTo(654, 286); t.lineTo(306, 286); t.fill();
+    t.fillStyle = '#3b2a6a'; t.fillRect(292, 290, 376, 46);
+    t.fillStyle = '#e8c24a'; t.fillRect(292, 290, 376, 3); t.fillRect(292, 333, 376, 3);
+    t.fillStyle = 'rgba(0,0,0,.25)'; for (let x = 306; x < 660; x += 26) t.fillRect(x, 293, 2, 40);
+    t.fillStyle = '#f0ecd8'; t.fillRect(430, 270, 28, 10); t.fillRect(498, 272, 24, 9); t.fillStyle = '#c8c4b0'; t.fillRect(436, 272, 14, 2);
+    for (const x of [352, 608]) { t.fillStyle = '#c8a02a'; t.fillRect(x - 2, 252, 4, 18); t.fillRect(x - 6, 268, 12, 3); t.fillStyle = '#fff3c0'; t.fillRect(x - 1, 244, 2, 8); t.fillStyle = '#ffb02a'; t.fillRect(x - 1, 241, 2, 4); }
+    return { bg, layers: [{ y: 330, img: tb }], door: { x: 30, y: 420 }, night: 0, warm: .12,
+      lights: [{ x: 352, y: 250, r: 150, c: '255,190,90', a: .35 }, { x: 608, y: 250, r: 150, c: '255,190,90', a: .35 }, { x: 480, y: 120, r: 220, c: '255,200,120', a: .15 }] };
+  },
+
+  harbor() {                           // Cyprus quay, just after the storm
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(31);
+    const g = c.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, '#141c38'); g.addColorStop(.55, '#3d4768'); g.addColorStop(1, '#d08a5a');
+    c.fillStyle = g; c.fillRect(0, 0, W, 260);
+    for (let i = 0; i < 16; i++) { c.fillStyle = `rgba(${20 + r() * 20 | 0},${24 + r() * 20 | 0},${46 + r() * 20 | 0},.55)`; c.beginPath(); c.ellipse(r() * W, 24 + r() * 140, 90 + r() * 120, 14 + r() * 20, 0, 0, 7); c.fill(); }
+    const sun = c.createRadialGradient(660, 255, 4, 660, 255, 230); sun.addColorStop(0, 'rgba(255,190,110,.55)'); sun.addColorStop(1, 'rgba(255,190,110,0)');
+    c.fillStyle = sun; c.fillRect(400, 60, 520, 260);
+    const sg = c.createLinearGradient(0, 252, 0, 372); sg.addColorStop(0, '#4a5a80'); sg.addColorStop(1, '#0e1a3a'); c.fillStyle = sg; c.fillRect(0, 252, W, 120);
+    for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(255,255,255,${.05 + r() * .14})`; c.fillRect(r() * W | 0, 256 + r() * 110 | 0, 10 + r() * 30 | 0, 2); }
+    for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(255,200,130,${.1 + r() * .25})`; c.fillRect(640 + (r() - .5) * 70 | 0, 258 + r() * 100 | 0, 8 + r() * 22 | 0, 2); }
+    ship(c, 190, 268, .8, '#241c2c'); ship(c, 360, 262, .55, '#2a2234'); ship(c, 770, 292, 1.2, '#1c1626');
+    stoneWall(c, 0, 130, 130, 242, '#6a6072'); battlements(c, 0, 130, 130, '#6a6072');   // fort
+    c.fillStyle = '#12101a'; c.fillRect(54, 190, 8, 26); c.fillRect(54, 260, 8, 26);
+    c.fillStyle = '#4c4458'; c.fillRect(130, 330, 170, 42); battlements(c, 130, 330, 170, '#4c4458');
+    cobbles(c, r, 372, '#5e5850', '#2e2a26', [80, 76, 68]);
+    c.fillStyle = '#2a2622'; c.fillRect(0, 366, W, 8);
+    for (const x of [120, 460, 820]) { c.fillStyle = '#3a342c'; c.fillRect(x, 378, 14, 12); c.fillStyle = '#5a5248'; c.fillRect(x - 2, 376, 18, 4); }
+    return { bg, layers: [], night: .12, warm: .05, lights: [{ x: 660, y: 270, r: 200, c: '255,170,90', a: .2 }] };
+  },
+
+  cyprusStreet() {
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(41);
+    daySky(c, r, 780, 70);
+    c.fillStyle = '#c9d8e0'; for (let x = 300; x < 700; x += 44) c.fillRect(x, 270 - r() * 40, 40, 110);     // far town
+    c.fillStyle = '#1f66a8'; c.fillRect(300, 330, 400, 42);                                                  // sliver of sea
+    const pal = ['#efe6d4', '#e6d8bf', '#f4efe4'];
+    for (const [x0, x1] of [[0, 330], [640, 960]]) {
+      let x = x0; while (x < x1) { const w = 100 + r() * 40 | 0, h = 170 + r() * 90 | 0, col = pal[r() * 3 | 0];
+        c.fillStyle = col; c.fillRect(x, 372 - h, w, h); c.fillStyle = '#b4573a'; c.fillRect(x - 4, 372 - h - 10, w + 8, 12);
+        for (let wy = 372 - h + 30; wy < 330; wy += 56) for (let wx = x + 16; wx < x + w - 24; wx += 36) { c.fillStyle = '#3a4a6a'; c.fillRect(wx, wy, 18, 28); c.fillStyle = '#3f86c8'; c.fillRect(wx - 6, wy, 5, 28); c.fillRect(wx + 19, wy, 5, 28); }
+        x += w; }
+    }
+    archDoor(c, 170, 372, 56, 86, '#6a4a2a'); archDoor(c, 800, 372, 56, 86, '#6a4a2a');
+    palm(c, 430, 372, 150); palm(c, 560, 372, 120);
+    cobbles(c, r, 372, '#cdb98e', '#9c8a64', [150, 130, 100]);
+    return { bg, layers: [], night: 0, warm: .03, lights: [] };
+  },
+
+  castleFront() {
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(53);
+    daySky(c, r, 140, 80);
+    stoneWall(c, 0, 90, W, 282, '#a29a8c'); battlements(c, 0, 90, W, '#a29a8c');
+    for (const x of [40, 760]) { stoneWall(c, x, 30, 160, 342, '#b0a898'); battlements(c, x, 30, 160, '#b0a898'); c.fillStyle = '#26222c'; c.fillRect(x + 72, 96, 16, 44); c.fillRect(x + 72, 200, 16, 44); }
+    c.fillStyle = '#12101a'; c.fillRect(400, 200, 160, 172); c.beginPath(); c.arc(480, 200, 80, Math.PI, 0); c.fill();   // gate
+    c.strokeStyle = '#3a3640'; c.lineWidth = 4; for (let x = 410; x < 560; x += 20) { c.beginPath(); c.moveTo(x, 150); c.lineTo(x, 372); c.stroke(); }
+    c.fillStyle = '#8a8478'; c.fillRect(380, 130, 200, 14);
+    for (const x of [300, 640]) { c.fillStyle = '#7a1f2a'; c.fillRect(x, 120, 44, 130); c.beginPath(); c.moveTo(x, 250); c.lineTo(x + 22, 232); c.lineTo(x + 44, 250); c.fill(); c.fillStyle = '#e8c24a'; c.fillRect(x + 18, 150, 8, 54); c.fillRect(x + 8, 170, 28, 8); }
+    for (let i = 0; i < 4; i++) { c.fillStyle = `rgba(150,140,126,${.5 + i * .12})`; c.fillRect(380 - i * 14, 344 + i * 7, 200 + i * 28, 8); }
+    cobbles(c, r, 372, '#b9ae98', '#8e8470', [150, 140, 120]);
+    return { bg, layers: [], door: { x: 480, y: 372 }, night: 0, warm: .02, lights: [] };
+  },
+
+  hall() {                              // castle hall at night
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(61);
+    stoneWall(c, 0, 0, W, 300, '#4a3c46', 'rgba(0,0,0,.2)');
+    for (const x of [120, 300, 480, 660, 840]) {                     // arches
+      c.fillStyle = '#1b1620'; c.fillRect(x - 50, 90, 100, 210); c.beginPath(); c.arc(x, 90, 50, Math.PI, 0); c.fill();
+      c.fillStyle = '#2a2330'; c.fillRect(x - 50, 220, 100, 80);
+    }
+    for (const x of [30, 210, 390, 570, 750, 930]) {                 // columns
+      c.fillStyle = '#8a7a78'; c.fillRect(x - 18, 0, 36, 300); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(x + 6, 0, 12, 300);
+      c.fillStyle = '#a89896'; c.fillRect(x - 24, 0, 48, 14); c.fillRect(x - 24, 286, 48, 14);
+      c.fillStyle = '#4a3a2a'; c.fillRect(x - 2, 100, 4, 22); c.fillStyle = '#ffd37a'; c.fillRect(x - 5, 88, 10, 14);
+    }
+    const rows = [300, 322, 348, 378, 412, 452, 500, 540];
+    for (let i = 0; i < rows.length - 1; i++) { const y0 = rows[i], y1 = rows[i + 1], tw = 56 + i * 12;
+      for (let x = -((i * 19) % tw); x < W; x += tw) { c.fillStyle = (((x + (i * 19) % tw) / tw | 0) + i) % 2 ? '#4a4048' : '#3a3038'; c.fillRect(x, y0, tw, y1 - y0); } }
+    const tb = mkCanvas(), t = tb.getContext('2d');                  // a long table at the back, with cups
+    t.fillStyle = '#4a3020'; t.fillRect(250, 300, 460, 18); t.fillStyle = '#3a2418'; t.fillRect(250, 318, 460, 26); t.fillStyle = '#2a1a10'; t.fillRect(262, 344, 12, 24); t.fillRect(686, 344, 12, 24);
+    for (const x of [300, 380, 470, 560, 640]) { t.fillStyle = '#d8c070'; t.fillRect(x, 288, 8, 12); t.fillStyle = '#a82a2a'; t.fillRect(x + 1, 290, 6, 3); }
+    return { bg, layers: [{ y: 372, img: tb }], night: .1, warm: .1,
+      lights: [210, 390, 570, 750].map(x => ({ x, y: 96, r: 140, c: '255,190,90', a: .35 })) };
+  },
+
+  room(opt) {                          // a room in the castle (day / night)
+    opt = opt || {};
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(opt.seed || 71), wall = opt.wall || '#6a5a62';
+    c.fillStyle = wall; c.fillRect(0, 0, W, 300); c.fillStyle = 'rgba(0,0,0,.12)'; for (let x = 0; x < W; x += 80) c.fillRect(x, 0, 2, 300);
+    c.fillStyle = shade(wall, -34); c.fillRect(0, 214, W, 86); c.fillStyle = shade(wall, -54); c.fillRect(0, 210, W, 6);
+    for (const x of opt.windows || [220, 740]) {
+      c.fillStyle = '#9a8a78'; c.fillRect(x - 48, 40, 96, 150); c.beginPath(); c.arc(x, 40, 48, Math.PI, 0); c.fill();
+      const g = c.createLinearGradient(0, 0, 0, 190);
+      if (opt.night) { g.addColorStop(0, '#0b1240'); g.addColorStop(1, '#222c64'); } else { g.addColorStop(0, '#6ab2e8'); g.addColorStop(1, '#cfe6f2'); }
+      c.fillStyle = g; c.fillRect(x - 40, 42, 80, 140); c.beginPath(); c.arc(x, 42, 40, Math.PI, 0); c.fill();
+      c.fillStyle = '#9a8a78'; c.fillRect(x - 2, 0, 4, 190); c.fillRect(x - 40, 110, 80, 4);
+      if (opt.night) { c.fillStyle = 'rgba(255,255,230,.8)'; for (let i = 0; i < 5; i++) c.fillRect(x - 34 + r() * 68 | 0, 30 + r() * 140 | 0, 2, 2); }
+    }
+    c.fillStyle = opt.hang || '#7a1f2a'; c.fillRect(440, 30, 80, 150); c.fillStyle = '#e8c24a'; c.fillRect(440, 30, 80, 5); c.fillRect(440, 175, 80, 5); c.fillRect(476, 70, 8, 70);
+    for (let y = 300, i = 0; y < H; y += 26, i++) { c.fillStyle = '#5a4030'; c.fillRect(0, y, W, 24); c.fillStyle = i % 2 ? 'rgba(0,0,0,.14)' : 'rgba(255,220,160,.06)'; c.fillRect(0, y, W, 24); for (let x = (i * 97) % 160; x < W; x += 160) { c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x, y, 2, 24); } }
+    const tb = mkCanvas(), t = tb.getContext('2d');                  // table, chair and a candle
+    t.fillStyle = '#3a2418'; t.fillRect(380, 292, 200, 14); t.fillStyle = '#2a1810'; t.fillRect(392, 306, 12, 36); t.fillRect(556, 306, 12, 36);
+    t.fillStyle = '#e8e0c8'; t.fillRect(420, 284, 36, 8); t.fillRect(500, 286, 22, 6); t.fillStyle = '#c8a02a'; t.fillRect(472, 266, 5, 26); t.fillStyle = '#fff3c0'; t.fillRect(473, 258, 3, 8); t.fillStyle = '#ffb02a'; t.fillRect(473, 254, 3, 5);
+    t.fillStyle = '#3a2418'; t.fillRect(640, 270, 46, 70); t.fillRect(634, 330, 58, 10);
+    return { bg, layers: [{ y: 345, img: tb }], night: opt.night ? .22 : 0, warm: opt.night ? .06 : .08,
+      lights: [{ x: 474, y: 262, r: 160, c: '255,190,90', a: opt.night ? .4 : .18 }] };
+  },
+
+  garden() {
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(83);
+    daySky(c, r, 820, 70);
+    c.fillStyle = '#d8cdb8'; c.fillRect(0, 190, W, 130); c.fillStyle = '#b4573a'; c.fillRect(0, 182, W, 10);          // garden wall and tiles
+    c.fillStyle = 'rgba(0,0,0,.12)'; for (let x = 0; x < W; x += 70) c.fillRect(x, 190, 2, 130);
+    c.fillStyle = '#6b6a70'; c.fillRect(0, 40, 140, 150); c.fillStyle = '#7a7a80'; c.fillRect(0, 30, 150, 12);        // the castle behind
+    for (let x = 0; x < 140; x += 36) { c.fillStyle = '#26222c'; c.fillRect(x + 12, 70, 12, 34); }
+    const gr = c.createLinearGradient(0, 300, 0, H); gr.addColorStop(0, '#5a9a48'); gr.addColorStop(1, '#2f6a2a'); c.fillStyle = gr; c.fillRect(0, 300, W, 240);
+    for (let i = 0; i < 400; i++) { c.fillStyle = `rgba(${40 + r() * 40 | 0},${100 + r() * 60 | 0},${40 + r() * 30 | 0},.5)`; c.fillRect(r() * W | 0, 300 + r() * 240 | 0, 2, 4); }
+    c.fillStyle = '#cdb98a'; c.beginPath(); c.moveTo(440, 300); c.lineTo(520, 300); c.lineTo(760, 540); c.lineTo(200, 540); c.fill();  // path
+    c.fillStyle = 'rgba(120,100,70,.35)'; for (let i = 0; i < 80; i++) { const y = 305 + r() * 230, half = 40 + (y - 300) * 1.18; c.fillRect(480 + (r() - .5) * half * 2 | 0, y | 0, 3, 2); }
+    for (const [x, sc] of [[110, 1.1], [850, 1.0], [330, .7], [640, .75]]) {                                            // round trees
+      c.fillStyle = '#5a3c22'; c.fillRect(x - 8 * sc, 230 + (1 - sc) * 60, 16 * sc, 90); c.fillStyle = '#2f7a3a';
+      for (const [dx, dy, rr] of [[0, 0, 62], [-40, 20, 44], [40, 20, 44], [0, 40, 40]]) { c.beginPath(); c.arc(x + dx * sc, 190 + (1 - sc) * 60 + dy * sc, rr * sc, 0, 7); c.fill(); }
+      c.fillStyle = 'rgba(180,230,120,.25)'; c.beginPath(); c.arc(x - 18 * sc, 170 + (1 - sc) * 60, 30 * sc, 0, 7); c.fill();
+    }
+    c.fillStyle = '#2f6a2a'; c.fillRect(0, 300, 190, 22); c.fillRect(770, 300, 190, 22);                                // hedges
+    const fn = mkCanvas(), f = fn.getContext('2d');                                                                       // fountain (a depth layer)
+    f.fillStyle = '#9a9aa2'; f.beginPath(); f.ellipse(480, 330, 70, 18, 0, 0, 7); f.fill();
+    f.fillStyle = '#4a8ac8'; f.beginPath(); f.ellipse(480, 327, 60, 13, 0, 0, 7); f.fill();
+    f.fillStyle = '#b4b4bc'; f.fillRect(470, 280, 20, 48); f.beginPath(); f.ellipse(480, 282, 28, 8, 0, 0, 7); f.fill();
+    f.fillStyle = 'rgba(200,230,255,.8)'; for (let i = 0; i < 10; i++) f.fillRect(477 + (i % 3) * 3 - 3, 262 + i * 5, 2, 6);
+    return { bg, layers: [{ y: 335, img: fn }], night: 0, warm: .02, lights: [] };
+  },
+
+  bedchamber() {                        // the last scene: night, a single burning light
+    const bg = mkCanvas(), c = bg.getContext('2d');
+    c.fillStyle = '#3a2c34'; c.fillRect(0, 0, W, 300); c.fillStyle = 'rgba(0,0,0,.18)'; for (let x = 0; x < W; x += 80) c.fillRect(x, 0, 2, 300);
+    c.fillStyle = '#2a1e26'; c.fillRect(0, 214, W, 86); c.fillStyle = '#1f161c'; c.fillRect(0, 210, W, 6);
+    c.fillStyle = '#6a5a60'; c.fillRect(800, 40, 100, 150); c.beginPath(); c.arc(850, 40, 50, Math.PI, 0); c.fill();       // moonlit window
+    const wg = c.createLinearGradient(0, 0, 0, 190); wg.addColorStop(0, '#0b1240'); wg.addColorStop(1, '#2a3678'); c.fillStyle = wg; c.fillRect(810, 42, 80, 140); c.beginPath(); c.arc(850, 42, 40, Math.PI, 0); c.fill();
+    c.fillStyle = '#6a5a60'; c.fillRect(848, 0, 4, 190); c.fillStyle = '#f4eed0'; c.beginPath(); c.arc(868, 70, 9, 0, 7); c.fill();
+    c.fillStyle = '#12090e'; c.fillRect(60, 120, 90, 180); c.beginPath(); c.arc(105, 120, 45, Math.PI, 0); c.fill();        // door
+    c.fillStyle = '#3a2430'; c.fillRect(105, 90, 3, 210);
+    c.fillStyle = '#5a1822'; c.fillRect(300, 20, 360, 70); c.fillStyle = '#7a2230'; for (let x = 300; x < 660; x += 30) c.fillRect(x, 20, 14, 70);   // bed canopy
+    c.fillStyle = '#3a1a22'; c.fillRect(300, 20, 360, 8);
+    c.fillStyle = '#4a3220'; c.fillRect(300, 90, 14, 230);                                                                 // headboard / posts
+    c.fillStyle = '#2f2018'; c.fillRect(300, 120, 14, 110);
+    for (let y = 300, i = 0; y < H; y += 26, i++) { c.fillStyle = '#3a2a22'; c.fillRect(0, y, W, 24); c.fillStyle = i % 2 ? 'rgba(0,0,0,.18)' : 'rgba(255,200,140,.04)'; c.fillRect(0, y, W, 24); for (let x = (i * 83) % 150; x < W; x += 150) { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x, y, 2, 24); } }
+    c.fillStyle = '#4a1a24'; c.fillRect(380, 400, 200, 100); c.fillStyle = '#6a2434'; c.fillRect(388, 408, 184, 84);       // rug
+    const bd = mkCanvas(), b = bd.getContext('2d');                                                                        // bed frame + mattress + pillow
+    b.fillStyle = '#4a3220'; b.fillRect(300, 296, 360, 26); b.fillStyle = '#2f2018'; b.fillRect(300, 322, 360, 14);
+    b.fillStyle = '#e8e0d0'; b.fillRect(314, 282, 330, 16); b.fillStyle = '#f4efe6'; b.fillRect(322, 270, 76, 18);
+    const bl = mkCanvas(), q = bl.getContext('2d');                                                                         // blanket (drawn over Desdemona's legs)
+    q.fillStyle = '#e4e8f4'; q.fillRect(440, 284, 210, 40); q.fillStyle = '#a8b6dc'; q.fillRect(440, 284, 12, 40); q.fillRect(440, 308, 210, 4);
+    q.fillStyle = 'rgba(0,0,0,.12)'; q.fillRect(440, 316, 210, 8);
+    const tb = mkCanvas(), t = tb.getContext('2d');                                                                         // small table with the light
+    t.fillStyle = '#3a2418'; t.fillRect(740, 300, 70, 8); t.fillStyle = '#2a1810'; t.fillRect(748, 308, 8, 40); t.fillRect(794, 308, 8, 40);
+    t.fillStyle = '#d8c070'; t.fillRect(770, 270, 10, 30); t.fillRect(764, 296, 22, 5); t.fillStyle = '#fff3c0'; t.fillRect(773, 258, 4, 12); t.fillStyle = '#ffb02a'; t.fillRect(773, 252, 4, 7);
+    return { bg, layers: [{ y: 300, img: bd }, { y: 332, img: bl }, { y: 350, img: tb }], night: .3, warm: .05,
+      lights: [{ x: 775, y: 262, r: 230, c: '255,185,90', a: .5 }, { x: 850, y: 100, r: 190, c: '150,180,255', a: .2 }] };
+  },
+};
+/* Richard II's settings. Injected into the engine right after the shared BACKDROPS, so every drawing helper
+   (sky, daySky, stoneWall, battlements, cobbles, archDoor, windowBlock, lantern, shade, rng, mkCanvas) is in reach. */
+function hills(c, r, y, amp, col, step) {
+  c.fillStyle = col; c.beginPath(); c.moveTo(0, y + 80);
+  let ph = r() * 6; for (let x = 0; x <= W + (step || 40); x += step || 40) c.lineTo(x, y - Math.sin(x / 130 + ph) * amp - Math.sin(x / 47 + ph * 2) * amp * .35);
+  c.lineTo(W + (step || 40), y + 80); c.fill();
+}
+function roundTree(c, x, base, sc, leaf) {
+  c.fillStyle = '#4a3220'; c.fillRect(x - 6 * sc, base - 70 * sc, 12 * sc, 70 * sc); c.fillStyle = leaf || '#2f7a3a';
+  for (const [dx, dy, rr] of [[0, -90, 44], [-32, -66, 32], [32, -66, 32], [0, -58, 34]]) { c.beginPath(); c.arc(x + dx * sc, base + dy * sc, rr * sc, 0, 7); c.fill(); }
+  c.fillStyle = 'rgba(200,240,140,.18)'; c.beginPath(); c.arc(x - 14 * sc, base - 104 * sc, 24 * sc, 0, 7); c.fill();
+}
+function tent(c, x, base, w, h, col, col2) {
+  c.fillStyle = col; c.beginPath(); c.moveTo(x - w / 2, base); c.lineTo(x, base - h); c.lineTo(x + w / 2, base); c.fill();
+  c.fillStyle = col2 || shade(col, -30); c.beginPath(); c.moveTo(x, base - h); c.lineTo(x + w / 2, base); c.lineTo(x + w / 5, base); c.fill();
+  c.fillStyle = '#16121a'; c.beginPath(); c.moveTo(x - w / 9, base); c.lineTo(x, base - h * .5); c.lineTo(x + w / 9, base); c.fill();
+  c.fillStyle = '#3a2a1c'; c.fillRect(x - 1, base - h - 14, 2, 16);
+  c.fillStyle = col2 || '#e8c24a'; c.beginPath(); c.moveTo(x + 1, base - h - 14); c.lineTo(x + 18, base - h - 9); c.lineTo(x + 1, base - h - 4); c.fill();
+}
+function banner(c, x, y, w, h, col, dev) {
+  c.fillStyle = '#3a2a1c'; c.fillRect(x - w / 2 - 6, y - 6, w + 12, 5);
+  c.fillStyle = col; c.fillRect(x - w / 2, y, w, h); c.beginPath(); c.moveTo(x - w / 2, y + h); c.lineTo(x, y + h - w * .3); c.lineTo(x + w / 2, y + h); c.fill();
+  c.fillStyle = dev || '#e8c24a'; c.fillRect(x - 3, y + 14, 6, h * .5); c.fillRect(x - w * .25, y + h * .3, w * .5, 6);
+}
+function turret(c, x, y, w, h, col) {
+  stoneWall(c, x, y, w, h, col); battlements(c, x - 4, y, w + 8, col);
+  c.fillStyle = '#16121a'; c.fillRect(x + w / 2 - 5, y + 28, 10, 30);
+}
+function paved(c, r, y0, a, b, tone) {                              // flagstone floor in perspective
+  const rows = [y0, y0 + 20, y0 + 44, y0 + 72, y0 + 106, y0 + 146, y0 + 196, H];
+  for (let i = 0; i < rows.length - 1; i++) { const ya = rows[i], yb = rows[i + 1], tw = 50 + i * 14;
+    for (let x = -((i * 23) % tw); x < W; x += tw) { c.fillStyle = (((x + (i * 23) % tw) / tw | 0) + i) % 2 ? a : b; c.fillRect(x, ya, tw, yb - ya); } }
+  c.fillStyle = tone || 'rgba(20,10,0,.18)'; c.fillRect(0, y0, W, H - y0);
+  const vg = c.createLinearGradient(0, y0, 0, y0 + 40); vg.addColorStop(0, 'rgba(0,0,0,.32)'); vg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = vg; c.fillRect(0, y0, W, 40);
+}
+function glassWindow(c, x, y, w, h, day) {                         // pointed window with a little coloured glass
+  c.fillStyle = '#8a7a72'; c.fillRect(x - w / 2 - 8, y - 8, w + 16, h + 8); c.beginPath(); c.moveTo(x - w / 2 - 8, y); c.quadraticCurveTo(x - w / 2, y - w * .75, x, y - w * .95); c.quadraticCurveTo(x + w / 2, y - w * .75, x + w / 2 + 8, y); c.fill();
+  const g = c.createLinearGradient(0, y - w, 0, y + h); g.addColorStop(0, day ? '#9ec8e8' : '#0b1240'); g.addColorStop(1, day ? '#e4f0f6' : '#222c64'); c.fillStyle = g;
+  c.fillRect(x - w / 2, y, w, h); c.beginPath(); c.moveTo(x - w / 2, y); c.quadraticCurveTo(x - w / 2 + 4, y - w * .65, x, y - w * .85); c.quadraticCurveTo(x + w / 2 - 4, y - w * .65, x + w / 2, y); c.fill();
+  c.fillStyle = '#8a7a72'; c.fillRect(x - 2, y - w * .85, 4, h + w * .85); c.fillRect(x - w / 2, y + h * .42, w, 4);
+  const cols = ['#c8433a', '#e8c24a', '#3a6ab8']; for (let i = 0; i < 3; i++) { c.fillStyle = cols[i]; c.globalAlpha = .55; c.fillRect(x - w / 2 + 4 + i * (w - 8) / 3, y + h * .1, (w - 8) / 3 - 4, h * .26); } c.globalAlpha = 1;
+}
+
+Object.assign(BACKDROPS, {
+  throne(opt) {                          // the King's presence chamber
+    opt = opt || {};
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(opt.seed || 101), wall = opt.wall || '#6a5a62';
+    stoneWall(c, 0, 0, W, 300, wall, 'rgba(0,0,0,.15)');
+    c.fillStyle = shade(wall, -30); c.fillRect(0, 214, W, 86); c.fillStyle = shade(wall, -52); c.fillRect(0, 210, W, 6);
+    for (const x of [130, 300, 660, 830]) glassWindow(c, x, 60, 64, 120, true);
+    for (const x of [30, 930]) banner(c, x, 20, 52, 170, '#7a1f2a', '#e8c24a');
+    for (const x of [214, 746]) banner(c, x, 20, 44, 150, '#1f3a7a', '#f0ead8');
+    for (let i = 0; i < 4; i++) { c.fillStyle = shade('#6a5a52', i * 12 - 20); c.fillRect(350 - i * 24, 300 - i * 12 - 18, 260 + i * 48, 16); }      // dais steps
+    c.fillStyle = '#4a2a1c'; c.fillRect(430, 150, 100, 138); c.fillRect(420, 150, 120, 14);                                                       // throne back
+    c.fillStyle = '#7a1f2a'; c.fillRect(440, 164, 80, 100); c.fillStyle = '#e8c24a'; c.fillRect(446, 168, 68, 4); c.fillRect(472, 190, 16, 36); c.fillRect(460, 202, 40, 10);
+    c.fillStyle = '#4a2a1c'; c.fillRect(420, 250, 120, 30); c.fillStyle = '#e8c24a'; c.fillRect(420, 248, 120, 3);
+    c.fillStyle = '#7a1f2a'; c.fillRect(300, 8, 360, 40); c.fillStyle = '#e8c24a'; c.fillRect(300, 44, 360, 4);                                       // canopy
+    paved(c, r, 300, '#8a7a72', '#5a4c48', 'rgba(20,8,0,.2)');
+    c.fillStyle = '#7a1f2a'; c.beginPath(); c.moveTo(440, 300); c.lineTo(520, 300); c.lineTo(700, 540); c.lineTo(260, 540); c.fill();                // carpet
+    c.fillStyle = '#e8c24a'; c.beginPath(); c.moveTo(440, 300); c.lineTo(446, 300); c.lineTo(274, 540); c.lineTo(260, 540); c.fill();
+    c.beginPath(); c.moveTo(520, 300); c.lineTo(514, 300); c.lineTo(686, 540); c.lineTo(700, 540); c.fill();
+    return { bg, layers: [], door: { x: 480, y: 300 }, night: 0, warm: .1,
+      lights: [{ x: 300, y: 120, r: 170, c: '255,235,200', a: .12 }, { x: 660, y: 120, r: 170, c: '255,235,200', a: .12 }, { x: 480, y: 120, r: 200, c: '255,200,120', a: .12 }] };
+  },
+
+  lists() {                              // the tilt-yard at Coventry
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(111);
+    daySky(c, r, 120, 70); hills(c, r, 270, 22, '#7aa86a'); hills(c, r, 300, 16, '#5f9650');
+    for (const x of [60, 220, 420, 560, 760, 900]) roundTree(c, x, 322, .5 + r() * .3, '#3f8a46');
+    c.fillStyle = '#6a4a2a'; c.fillRect(300, 190, 360, 150);                                                       // the royal stand
+    c.fillStyle = 'rgba(0,0,0,.2)'; for (let x = 306; x < 660; x += 24) c.fillRect(x, 200, 3, 140);
+    c.fillStyle = '#8a6a3a'; c.fillRect(290, 180, 380, 14);
+    c.fillStyle = '#7a1f2a'; c.fillRect(310, 84, 340, 70); c.fillStyle = '#e8c24a'; c.fillRect(310, 150, 340, 5);
+    for (let x = 310; x < 650; x += 34) { c.fillStyle = '#9a2a38'; c.fillRect(x, 84, 16, 70); }
+    c.fillStyle = '#4a2a1c'; c.fillRect(306, 84, 6, 100); c.fillRect(648, 84, 6, 100);
+    c.fillStyle = '#4a2a1c'; c.fillRect(450, 118, 60, 62); c.fillStyle = '#7a1f2a'; c.fillRect(458, 126, 44, 48); c.fillStyle = '#e8c24a'; c.fillRect(472, 134, 16, 26);
+    tent(c, 130, 330, 220, 170, '#b8302b', '#f0ead8'); tent(c, 830, 330, 220, 170, '#2f4f9a', '#f0ead8');
+    for (const x of [30, 250, 710, 930]) { c.fillStyle = '#3a2a1c'; c.fillRect(x - 2, 150, 4, 190); const col = x < 480 ? '#b8302b' : '#2f4f9a'; c.fillStyle = col; c.beginPath(); c.moveTo(x + 2, 154); c.lineTo(x + 40, 166); c.lineTo(x + 2, 180); c.fill(); }
+    const g = c.createLinearGradient(0, 340, 0, H); g.addColorStop(0, '#cdb98a'); g.addColorStop(1, '#a28c5c'); c.fillStyle = g; c.fillRect(0, 340, W, 200);
+    for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(${110 + r() * 50 | 0},${90 + r() * 40 | 0},60,.22)`; c.fillRect(r() * W | 0, 345 + r() * 195 | 0, 3 + r() * 8 | 0, 2); }
+    c.fillStyle = '#6a4a2a'; c.fillRect(0, 336, W, 12); c.fillStyle = '#8a6a3a'; c.fillRect(0, 336, W, 3); for (let x = 20; x < W; x += 80) { c.fillStyle = '#4a3220'; c.fillRect(x, 326, 8, 36); }
+    return { bg, layers: [], door: { x: 480, y: 372 }, night: 0, warm: .02, lights: [] };
+  },
+
+  countryside() {                        // the road in Gloucestershire, Berkeley Castle on its hill
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(121);
+    const g = c.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, '#6aa4dc'); g.addColorStop(1, '#f2e2b8'); c.fillStyle = g; c.fillRect(0, 0, W, 372);
+    for (let i = 0; i < 6; i++) { const x = r() * W, y = 30 + r() * 100; c.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 4; k++) { c.beginPath(); c.ellipse(x + k * 24, y + (k % 2) * 5, 32, 11, 0, 0, 7); c.fill(); } }
+    hills(c, r, 250, 30, '#88b070', 50); hills(c, r, 285, 24, '#6a9a58', 50);
+    c.fillStyle = '#9a9488'; c.fillRect(640, 150, 150, 110); battlements(c, 640, 150, 150, '#9a9488');                  // castle on the far hill
+    for (const x of [630, 770]) { c.fillStyle = '#a8a094'; c.fillRect(x, 110, 34, 150); battlements(c, x - 2, 110, 38, '#a8a094'); }
+    c.fillStyle = '#26222c'; c.fillRect(690, 190, 16, 28); c.fillRect(640, 130, 6, 10); c.fillStyle = '#7a1f2a'; c.fillRect(646, 80, 3, 30); c.fillRect(649, 82, 14, 8);
+    hills(c, r, 320, 14, '#5a8a48', 36);
+    for (const [x, s] of [[70, 1], [200, .8], [330, .65], [880, 1], [770, .7]]) roundTree(c, x, 340 + (1 - s) * 30, s, '#2f7a3a');
+    const gr = c.createLinearGradient(0, 340, 0, H); gr.addColorStop(0, '#6aa050'); gr.addColorStop(1, '#3c7436'); c.fillStyle = gr; c.fillRect(0, 340, W, 200);
+    for (let i = 0; i < 420; i++) { c.fillStyle = `rgba(${40 + r() * 40 | 0},${110 + r() * 60 | 0},${40 + r() * 30 | 0},.5)`; c.fillRect(r() * W | 0, 340 + r() * 200 | 0, 2, 4); }
+    c.fillStyle = '#c8b284'; c.beginPath(); c.moveTo(330, 340); c.lineTo(400, 340); c.lineTo(700, 540); c.lineTo(80, 540); c.fill();
+    c.fillStyle = 'rgba(120,100,70,.35)'; for (let i = 0; i < 70; i++) { const y = 345 + r() * 190, half = 40 + (y - 340) * .9; c.fillRect(365 + (r() - .5) * half * 1.4 | 0, y | 0, 3, 2); }
+    return { bg, layers: [], night: 0, warm: .05, lights: [] };
+  },
+
+  camp(opt) {                            // an army's tents: Wales (dusk), or Bolingbroke's camp at Bristol (day)
+    opt = opt || {};
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(opt.seed || 131), dusk = !!opt.dusk;
+    if (dusk) { const g = c.createLinearGradient(0, 0, 0, 340); g.addColorStop(0, '#1a2050'); g.addColorStop(.6, '#8a5a78'); g.addColorStop(1, '#e89a5a'); c.fillStyle = g; c.fillRect(0, 0, W, 372);
+      for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(255,255,230,${.2 + r() * .5})`; c.fillRect(r() * W | 0, r() * 130 | 0, 1, 1); } }
+    else daySky(c, r, 800, 70);
+    hills(c, r, 250, 36, dusk ? '#3a3a58' : '#7aa070', 50); hills(c, r, 290, 22, dusk ? '#2a2c44' : '#5f9050', 50);
+    if (opt.town) { c.fillStyle = '#8a8478'; for (let x = 60; x < 340; x += 40) c.fillRect(x, 230 - r() * 36, 34, 70); c.fillStyle = '#9a9488'; c.fillRect(160, 170, 60, 100); battlements(c, 160, 170, 60, '#9a9488'); }
+    const cols = dusk ? [['#7a3a3a', '#b8a88a'], ['#4a5a7a', '#b8a88a'], ['#6a6a3a', '#b8a88a']] : [['#2f4f9a', '#f0ead8'], ['#b8302b', '#f0ead8'], ['#2f4f9a', '#e8c24a']];
+    [[140, 330, 200, 140], [340, 345, 170, 110], [620, 335, 210, 150], [840, 345, 170, 110], [490, 332, 150, 100]].forEach(([x, b, w, h], i) => tent(c, x, b, w, h, cols[i % 3][0], cols[i % 3][1]));
+    const gr = c.createLinearGradient(0, 350, 0, H); gr.addColorStop(0, dusk ? '#3c5a38' : '#6aa050'); gr.addColorStop(1, dusk ? '#243a26' : '#3c7436'); c.fillStyle = gr; c.fillRect(0, 350, W, 190);
+    for (let i = 0; i < 380; i++) { c.fillStyle = `rgba(${40 + r() * 40 | 0},${100 + r() * 60 | 0},${40 + r() * 30 | 0},.45)`; c.fillRect(r() * W | 0, 350 + r() * 190 | 0, 2, 4); }
+    c.fillStyle = 'rgba(90,70,40,.35)'; c.beginPath(); c.ellipse(480, 470, 360, 34, 0, 0, 7); c.fill();
+    const lights = [];
+    const fire = mkCanvas(), f = fire.getContext('2d');
+    if (dusk) { f.fillStyle = '#3a2a1c'; f.fillRect(452, 408, 56, 8); f.fillStyle = '#ff8a1e'; f.beginPath(); f.moveTo(460, 410); f.lineTo(470, 380); f.lineTo(480, 400); f.lineTo(488, 372); f.lineTo(500, 410); f.fill(); f.fillStyle = '#ffe27a'; f.beginPath(); f.moveTo(470, 410); f.lineTo(480, 390); f.lineTo(490, 410); f.fill();
+      lights.push({ x: 480, y: 392, r: 220, c: '255,150,60', a: .4 }); }
+    return { bg, layers: dusk ? [{ y: 420, img: fire }] : [], night: dusk ? .2 : 0, warm: .04, lights };
+  },
+
+  coast() {                              // the Welsh shore, under a threatening sky
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(141);
+    const g = c.createLinearGradient(0, 0, 0, 280); g.addColorStop(0, '#4a5668'); g.addColorStop(.6, '#8a98a8'); g.addColorStop(1, '#c8c8c0'); c.fillStyle = g; c.fillRect(0, 0, W, 300);
+    for (let i = 0; i < 14; i++) { c.fillStyle = `rgba(${50 + r() * 30 | 0},${60 + r() * 30 | 0},${80 + r() * 30 | 0},.45)`; c.beginPath(); c.ellipse(r() * W, 20 + r() * 140, 100 + r() * 130, 16 + r() * 22, 0, 0, 7); c.fill(); }
+    const sg = c.createLinearGradient(0, 250, 0, 372); sg.addColorStop(0, '#6a7e8e'); sg.addColorStop(1, '#2a3e52'); c.fillStyle = sg; c.fillRect(0, 250, W, 122);
+    for (let i = 0; i < 120; i++) { c.fillStyle = `rgba(255,255,255,${.06 + r() * .2})`; c.fillRect(r() * W | 0, 254 + r() * 116 | 0, 12 + r() * 36 | 0, 2); }
+    c.fillStyle = '#4a4a50'; c.beginPath(); c.moveTo(0, 250); c.lineTo(0, 150); c.lineTo(60, 170); c.lineTo(150, 250); c.fill();                // headland with a castle
+    stoneWall(c, 20, 120, 120, 60, '#7a7480'); battlements(c, 20, 120, 120, '#7a7480'); stoneWall(c, 40, 80, 40, 60, '#8a8490'); battlements(c, 38, 80, 44, '#8a8490');
+    c.fillStyle = '#16121a'; c.fillRect(54, 100, 10, 20); c.fillRect(100, 140, 10, 20);
+    c.fillStyle = '#5a5a60'; c.beginPath(); c.moveTo(W, 372); c.lineTo(W, 170); c.lineTo(800, 190); c.lineTo(720, 260); c.lineTo(660, 372); c.fill();
+    c.fillStyle = '#6a6a72'; c.beginPath(); c.moveTo(W, 372); c.lineTo(W, 230); c.lineTo(860, 250); c.lineTo(800, 372); c.fill();
+    const sand = c.createLinearGradient(0, 360, 0, H); sand.addColorStop(0, '#c8b88e'); sand.addColorStop(1, '#8a7a56'); c.fillStyle = sand; c.fillRect(0, 360, W, 180);
+    c.fillStyle = 'rgba(255,255,255,.6)'; for (let x = 0; x < W; x += 30) c.fillRect(x + (x * 7 % 13), 360 + (x * 3 % 5), 24, 3);
+    for (let i = 0; i < 300; i++) { c.fillStyle = `rgba(${90 + r() * 50 | 0},${80 + r() * 40 | 0},50,.25)`; c.fillRect(r() * W | 0, 372 + r() * 168 | 0, 2 + r() * 5 | 0, 2); }
+    c.fillStyle = 'rgba(70,90,50,.7)'; for (let i = 0; i < 40; i++) c.fillRect(r() * W | 0, 500 + r() * 40 | 0, 3, 6 + r() * 6 | 0);
+    for (const [x, y] of [[200, 120], [240, 100], [620, 90]]) { c.strokeStyle = '#e8e8ee'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 8, y); c.quadraticCurveTo(x - 4, y - 6, x, y); c.quadraticCurveTo(x + 4, y - 6, x + 8, y); c.stroke(); }
+    return { bg, layers: [], night: .08, warm: 0, lights: [] };
+  },
+
+  flint() {                              // before Flint Castle; the King speaks from its walls
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(151);
+    daySky(c, r, 120, 70); hills(c, r, 220, 26, '#8aac78', 50);
+    stoneWall(c, 0, 150, W, 222, '#8e887c'); battlements(c, 0, 150, W, '#8e887c');
+    for (const x of [30, 790]) { stoneWall(c, x, 60, 140, 312, '#9a9488'); battlements(c, x - 4, 60, 148, '#9a9488'); c.fillStyle = '#26222c'; c.fillRect(x + 62, 120, 16, 44); c.fillRect(x + 62, 230, 16, 44); }
+    stoneWall(c, 350, 40, 260, 332, '#a29c90'); battlements(c, 346, 40, 268, '#a29c90');                                                                    // gatehouse
+    c.fillStyle = '#26222c'; c.fillRect(402, 80, 14, 40); c.fillRect(544, 80, 14, 40);
+    c.fillStyle = '#12101a'; c.fillRect(420, 250, 120, 122); c.beginPath(); c.arc(480, 250, 60, Math.PI, 0); c.fill();
+    c.strokeStyle = '#3a3640'; c.lineWidth = 4; for (let x = 430; x < 540; x += 18) { c.beginPath(); c.moveTo(x, 200); c.lineTo(x, 372); c.stroke(); }
+    for (const x of [230, 700]) { c.fillStyle = '#26222c'; c.fillRect(x, 200, 14, 40); }
+    c.fillStyle = '#c8433a'; c.fillRect(468, 8, 3, 36); c.fillRect(471, 10, 18, 11); c.fillStyle = '#f0ead8'; c.fillRect(476, 13, 6, 5);
+    const gr = c.createLinearGradient(0, 372, 0, H); gr.addColorStop(0, '#6aa050'); gr.addColorStop(1, '#3c7436'); c.fillStyle = gr; c.fillRect(0, 372, W, 168);
+    for (let i = 0; i < 360; i++) { c.fillStyle = `rgba(${40 + r() * 40 | 0},${110 + r() * 60 | 0},${40 + r() * 30 | 0},.5)`; c.fillRect(r() * W | 0, 372 + r() * 168 | 0, 2, 4); }
+    c.fillStyle = '#c8b284'; c.beginPath(); c.moveTo(440, 372); c.lineTo(520, 372); c.lineTo(700, 540); c.lineTo(260, 540); c.fill();
+    const wl = mkCanvas(), f = wl.getContext('2d');                                                                                                           // parapet in front of the wall-walk
+    f.fillStyle = '#8a8478'; f.fillRect(200, 296, 560, 46); f.fillStyle = 'rgba(0,0,0,.18)'; for (let x = 200; x < 760; x += 36) f.fillRect(x, 296, 3, 46);
+    f.fillStyle = '#9a9488'; for (let x = 200; x < 760; x += 56) f.fillRect(x, 276, 34, 22);
+    f.fillStyle = '#6a665c'; f.fillRect(200, 340, 560, 4);
+    return { bg, layers: [{ y: 330, img: wl }], door: { x: 480, y: 372 }, night: 0, warm: .02, lights: [] };
+  },
+
+  westminster() {                        // Westminster Hall
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(161);
+    stoneWall(c, 0, 0, W, 300, '#7a6e6e', 'rgba(0,0,0,.14)');
+    c.fillStyle = '#3a2a1e'; c.fillRect(0, 0, W, 34); for (let x = -20; x < W + 40; x += 120) { c.beginPath(); c.moveTo(x, 34); c.quadraticCurveTo(x + 60, 110, x + 120, 34); c.lineTo(x + 120, 24); c.quadraticCurveTo(x + 60, 100, x, 24); c.fill(); }
+    c.fillStyle = '#4a3626'; for (let x = 0; x < W; x += 120) c.fillRect(x - 3, 34, 6, 20);
+    for (const x of [100, 260, 700, 860]) glassWindow(c, x, 90, 62, 120, true);
+    for (const x of [20, 180, 780, 940]) { c.fillStyle = '#9a8e88'; c.fillRect(x - 16, 50, 32, 250); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x + 4, 50, 12, 250); c.fillStyle = '#b4a8a2'; c.fillRect(x - 22, 50, 44, 12); c.fillRect(x - 22, 288, 44, 12); }
+    for (let i = 0; i < 3; i++) { c.fillStyle = shade('#6a5a52', i * 12 - 18); c.fillRect(330 - i * 20, 296 - i * 11 - 14, 300 + i * 40, 14); }
+    c.fillStyle = '#4a2a1c'; c.fillRect(425, 150, 110, 124); c.fillRect(414, 148, 132, 14); c.fillStyle = '#6a1f2f'; c.fillRect(436, 164, 88, 92); c.fillStyle = '#e8c24a'; c.fillRect(442, 170, 76, 4); c.fillRect(472, 192, 16, 40); c.fillRect(458, 206, 44, 10);
+    c.fillStyle = '#4a2a1c'; c.fillRect(414, 246, 132, 26);
+    paved(c, r, 300, '#a89c92', '#6c605a', 'rgba(20,8,0,.14)');
+    c.fillStyle = '#6a1f2f'; c.beginPath(); c.moveTo(440, 300); c.lineTo(520, 300); c.lineTo(720, 540); c.lineTo(240, 540); c.fill();
+    return { bg, layers: [], door: { x: 480, y: 300 }, night: 0, warm: .06,
+      lights: [{ x: 100, y: 130, r: 180, c: '255,240,200', a: .12 }, { x: 860, y: 130, r: 180, c: '255,240,200', a: .12 }, { x: 480, y: 160, r: 200, c: '255,210,140', a: .1 }] };
+  },
+
+  towerStreet() {                        // a London street running up to the Tower
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(171);
+    const g = c.createLinearGradient(0, 0, 0, 340); g.addColorStop(0, '#8a98a8'); g.addColorStop(1, '#d8d4c8'); c.fillStyle = g; c.fillRect(0, 0, W, 372);
+    for (let i = 0; i < 8; i++) { c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(r() * W, 30 + r() * 120, 80 + r() * 60, 14 + r() * 10, 0, 0, 7); c.fill(); }
+    stoneWall(c, 0, 200, 700, 172, '#8a8478'); battlements(c, 0, 200, 700, '#8a8478');
+    stoneWall(c, 280, 70, 190, 302, '#a09a8e'); battlements(c, 276, 70, 198, '#a09a8e');                                                     // the White Tower
+    for (const [x, y] of [[270, 40], [446, 40]]) { stoneWall(c, x, y, 34, 70, '#aaa498'); c.fillStyle = '#8a8478'; c.beginPath(); c.arc(x + 17, y, 17, Math.PI, 0); c.fill(); }
+    c.fillStyle = '#26222c'; for (const [x, y] of [[330, 120], [400, 120], [330, 200], [400, 200]]) c.fillRect(x, y, 14, 30);
+    c.fillStyle = '#12101a'; c.fillRect(70, 260, 90, 112); c.beginPath(); c.arc(115, 260, 45, Math.PI, 0); c.fill();
+    c.strokeStyle = '#3a3640'; c.lineWidth = 4; for (let x = 82; x < 150; x += 16) { c.beginPath(); c.moveTo(x, 230); c.lineTo(x, 372); c.stroke(); }
+    const pal = ['#6a4a38', '#5a4a3a', '#7a5a42'];
+    let x = 690; while (x < W) { const w = 100 + r() * 30 | 0, h = 190 + r() * 80 | 0, col = pal[r() * 3 | 0];
+      c.fillStyle = col; c.fillRect(x, 372 - h, w, h); c.fillStyle = '#d8ccae'; c.fillRect(x, 372 - h + 60, w, 8); c.fillRect(x, 372 - h + 130, w, 8);
+      c.fillStyle = '#3a2a22'; for (let k = 0; k < w; k += 28) c.fillRect(x + k, 372 - h, 4, h);
+      c.fillStyle = '#2a2a3a'; c.fillRect(x + 22, 372 - h + 22, 20, 26); c.fillRect(x + w - 42, 372 - h + 22, 20, 26); c.fillStyle = '#3a2a22'; c.beginPath(); c.moveTo(x - 6, 372 - h); c.lineTo(x + w / 2, 372 - h - 34); c.lineTo(x + w + 6, 372 - h); c.fill();
+      x += w + 4; }
+    paved(c, r, 372, '#8a847c', '#6c665e', 'rgba(20,16,10,.14)');
+    return { bg, layers: [], door: { x: 115, y: 372 }, night: 0, warm: 0, lights: [] };
+  },
+
+  dungeon() {                            // Pomfret
+    const bg = mkCanvas(), c = bg.getContext('2d'), r = rng(181);
+    stoneWall(c, 0, 0, W, 330, '#3a363e', 'rgba(0,0,0,.35)');
+    for (let i = 0; i < 160; i++) { c.fillStyle = `rgba(${20 + r() * 30 | 0},${28 + r() * 30 | 0},${24 + r() * 20 | 0},.22)`; c.fillRect(r() * W | 0, r() * 330 | 0, 6 + r() * 20 | 0, 3); }
+    c.fillStyle = '#12101a'; c.fillRect(620, 50, 90, 70); c.fillStyle = '#7a8ab0'; c.fillRect(630, 58, 70, 54);                                    // barred window
+    c.fillStyle = '#1a1820'; for (let x = 640; x < 700; x += 14) c.fillRect(x, 56, 4, 58); c.fillRect(630, 82, 70, 4);
+    const sh = c.createLinearGradient(0, 112, 120, 330); sh.addColorStop(0, 'rgba(150,170,220,.28)'); sh.addColorStop(1, 'rgba(150,170,220,0)'); c.fillStyle = sh;
+    c.beginPath(); c.moveTo(630, 112); c.lineTo(700, 112); c.lineTo(540, 360); c.lineTo(420, 360); c.fill();
+    c.fillStyle = '#26222c'; c.fillRect(60, 120, 110, 210); c.beginPath(); c.arc(115, 120, 55, Math.PI, 0); c.fill();                          // iron door
+    c.strokeStyle = '#4a4650'; c.lineWidth = 5; for (let y = 140; y < 330; y += 34) { c.beginPath(); c.moveTo(62, y); c.lineTo(168, y); c.stroke(); } c.fillStyle = '#6a6670'; c.fillRect(150, 230, 10, 10);
+    c.strokeStyle = '#5a565e'; c.lineWidth = 3; for (const x of [800, 840]) { c.beginPath(); c.moveTo(x, 40); for (let y = 50; y < 160; y += 14) c.lineTo(x + (y / 14 % 2 ? 4 : -4), y); c.stroke(); c.strokeRect(x - 7, 160, 14, 8); }
+    c.fillStyle = '#6a5a4a'; c.fillRect(790, 200, 70, 8);
+    const fl = c.createLinearGradient(0, 330, 0, H); fl.addColorStop(0, '#2a2630'); fl.addColorStop(1, '#16141a'); c.fillStyle = fl; c.fillRect(0, 330, W, 210);
+    for (let y = 340; y < H; y += 30) { c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, y, W, 2); }
+    for (let i = 0; i < 120; i++) { c.fillStyle = `rgba(${150 + r() * 40 | 0},${120 + r() * 40 | 0},60,.55)`; c.fillRect(260 + r() * 460 | 0, 380 + r() * 140 | 0, 8 + r() * 14 | 0, 2); }  // straw
+    c.fillStyle = '#4a3a2a'; c.fillRect(100, 450, 40, 14); c.fillStyle = '#2a2018'; c.fillRect(104, 440, 32, 12);                                     // a bucket and a stool
+    const tc = mkCanvas(), t = tc.getContext('2d');
+    t.fillStyle = '#3a2a1c'; t.fillRect(904, 120, 6, 50); t.fillStyle = '#ff8a1e'; t.beginPath(); t.moveTo(898, 120); t.lineTo(907, 92); t.lineTo(916, 120); t.fill(); t.fillStyle = '#ffe27a'; t.beginPath(); t.moveTo(903, 120); t.lineTo(907, 104); t.lineTo(912, 120); t.fill();
+    return { bg, layers: [{ y: 100, img: tc }], door: { x: 115, y: 330 }, night: .22, warm: .06,
+      lights: [{ x: 907, y: 110, r: 230, c: '255,150,60', a: .4 }, { x: 560, y: 260, r: 200, c: '150,175,255', a: .14 }] };
+  },
+});
+
+
+/* ================================================================ stage state */
+const SCENE_DEFS = {};            // id -> built backdrop + staging
+let cur = null;                   // current scene def
+const actors = new Map();
+let lastSpeaker = null;
+
+function mk(id, opts) {
+  const a = { id, spec: CHARS[(opts && opts.look) || id], look: (opts && opts.look) || id, x: -100, y: 450, tx: -100, ty: 450, face: 1, alpha: 1, alphaT: 1, phase: 0,
+    walking: false, mode: 'stand', drawn: false, torch: false, lying: false, speaking: false, leaving: false, fadeAtArrive: false };
+  return Object.assign(a, opts || {});
+}
+
+function applyCue(cue, instant) {
+  if (!cue) return;
+  for (const [id, from, x, y, opts] of cue.in || []) {
+    const a = mk(id, opts), ty = y == null ? cur.y0 : y;
+    actors.set(id, a); a.tx = x; a.ty = ty;
+    if (from === 'L') { a.x = -60; a.y = ty; }
+    else if (from === 'R') { a.x = W + 60; a.y = ty; }
+    else if (from === 'D') { a.x = cur.door.x; a.y = cur.door.y; a.alpha = 0; }
+    else if (from === 'W') { a.mode = 'window'; a.x = a.tx = cur.win.x; a.y = a.ty = cur.win.y + 56; a.alpha = 0; a.face = -1; }
+    else if (from === 'F') { a.x = x; a.y = ty; a.alpha = 0; }
+    if (instant) { a.x = a.tx; a.y = a.ty; a.alpha = 1; }
+  }
+  for (const [id, to] of cue.out || []) {
+    const a = actors.get(id); if (!a) continue;
+    if (instant) { actors.delete(id); continue; }
+    a.leaving = true; if (to === 'L' || to === 'R' || to === 'D') a.lying = false;   // the fallen are carried off (fade), not walked off
+    if (to === 'L') a.tx = -80;
+    else if (to === 'R') a.tx = W + 80;
+    else if (to === 'D') { a.tx = cur.door.x; a.ty = cur.door.y; a.fadeAtArrive = true; }
+    else a.alphaT = 0;                                   // W, F: fade where they stand
+  }
+  for (const [id, x, y] of cue.move || []) {
+    const a = actors.get(id); if (!a) continue;
+    a.tx = x; if (y != null) a.ty = y;
+    if (instant) { a.x = a.tx; a.y = a.ty; }
+  }
+  for (const id of cue.draw || []) { const a = actors.get(id); if (a) a.drawn = true; }
+  for (const id of cue.sheathe || []) { const a = actors.get(id); if (a) a.drawn = false; }
+  for (const id of cue.down || []) { const a = actors.get(id); if (a) { a.lying = true; a.drawn = false; a.torch = false; } }
+  for (const id of cue.up || []) { const a = actors.get(id); if (a) a.lying = false; }
+  for (const [id, look] of cue.dress || []) { const a = actors.get(id); if (a) { a.spec = CHARS[look]; a.look = look; } }   // change of costume (a crown taken or given)
+}
+function mergeCue(a, b) {            // explicit blocking adds to (or, with replace:true, overrides) the auto-staged cue
+  if (!a || b.replace) return b;
+  const o = Object.assign({}, a);
+  for (const k of Object.keys(b)) o[k] = Array.isArray(b[k]) && Array.isArray(a[k]) ? a[k].concat(b[k]) : b[k];
+  return o;
+}
+
+/* ---------------------------------------------------------------- auto-staging
+   Reads "Enter / Exit / Exeunt" directions, works out who is meant, and gives each
+   newcomer a place to stand. Hand-written cues in the staging file add to or replace these. */
+const EXTRA = PLAY.extra || /^(off|co|g|sv|att|gen|mus|ppl)\d$/;
+const GROUPS = { att: ['att1', 'att2'], mus: ['mus1', 'mus2', 'mus3'], ppl: ['ppl1', 'ppl2', 'ppl3'], sv: ['sv1', 'sv2'],
+                 off: ['g1', 'g2'], gen: ['gen1', 'gen2', 'gen3', 'gen4'] };
+const NAMES = [[/\bOthello\b/, 'oth'], [/\bDesdemona\b/, 'des'], [/\bIago\b/, 'iago'], [/\bCassio\b/, 'cas'], [/\bRoderigo\b/, 'rod'],
+  [/\bEmilia\b/, 'emi'], [/\bMontano\b/, 'mon'], [/\bBianca\b/, 'bia'], [/\bGratiano\b/, 'gra'], [/\bLodovico\b/, 'lod'],
+  [/\bClown\b/, 'clown'], [/\bHerald\b/, 'herald']];
+function resolveNames(text, present, entering, def) {
+  if (PLAY.resolve) return PLAY.resolve(text, present, entering, def, GROUPS);
+  const hits = [];
+  for (const [re, id] of NAMES) { const m = re.exec(text); if (m) hits.push([m.index, [id]]); }
+  const ord = { first: 'gen1', second: 'gen2', third: 'gen3', fourth: 'gen4' };
+  let m, used = false; const reOrd = /\b(first|second|third|fourth)\s+Gentleman\b/gi;
+  while ((m = reOrd.exec(text))) { hits.push([m.index, [ord[m[1].toLowerCase()]]]); used = true; }
+  if (/\btwo Gentlemen\b/i.test(text)) { hits.push([text.search(/two Gentlemen/i), ['gen1', 'gen2']]); used = true; }
+  else if (/\bGentlemen\b/.test(text)) { hits.push([text.search(/Gentlemen/), entering ? ['gen1', 'gen2'] : GROUPS.gen.filter(i => present.has(i))]); used = true; }
+  else if (!used && /\bGentleman\b/.test(text)) hits.push([text.search(/Gentleman/), GROUPS.gen.filter(i => present.has(i)).slice(0, 1)]);
+  const g = (re, ids) => { const i = text.search(re); if (i >= 0) hits.push([i, ids]); };
+  g(/\bAttendants?\b|\battended\b/i, GROUPS.att); g(/\bMusicians\b/, GROUPS.mus); g(/\bPeople\b/, GROUPS.ppl);
+  g(/\bservants\b/i, GROUPS.sv); g(/\bOfficers\b|\bothers\b/i, GROUPS.off);
+  hits.sort((p, q) => p[0] - q[0]);
+  return [...new Set(hits.flatMap(h => h[1]))];
+}
+function autoStage(sc, def, slots) {
+  const cues = {}, present = new Map(), taken = new Set(), exitSide = new Map(), from = def.from || ['L', 'R'];
+  let side = 0;
+  for (const e of (def.cues && def.cues.init && def.cues.init.in) || []) present.set(e[0], null);
+  function pick(id, sd) {
+    const extra = EXTRA.test(id);
+    if (extra) {                                            // crowd: next free place along the side they came in from
+      const list = slots.back[sd].concat(slots.back[sd === 'L' ? 'R' : 'L']);
+      return list.find(s => !taken.has(s)) || list[0];
+    }
+    let best = null, bc = 1e9;                              // principals: free place nearest the middle, leaning toward their side
+    for (const s of slots.front) {
+      if (taken.has(s)) continue;
+      const cost = Math.abs(s[0] - (480 + (sd === 'L' ? -110 : 110))) + (s[1] > 470 ? 120 : 0);
+      if (cost < bc) { bc = cost; best = s; }
+    }
+    return best || slots.front[0];
+  }
+  function handle(key, text, who) {
+    let m;
+    if (PLAY.absorbHand && def.cues && def.cues[key] && def.cues[key].replace) return;      // fully hand-blocked: nothing to infer
+    if (PLAY.lead) text = text.replace(PLAY.lead, '');
+    if ((m = /^(?:Re-?enter|Enter)\b(.*)/i.exec(text))) {
+      const ids = resolveNames(m[1], present, true, def).filter(i => !present.has(i));
+      if (!ids.length) return;
+      const sd = exitSide.has(ids[0]) ? exitSide.get(ids[0]) : from[side++ % from.length];
+      const light = /with a light/i.test(m[1]), ins = [];
+      ids.forEach((id, k) => {
+        const s = pick(id, sd); taken.add(s); present.set(id, s);
+        const o = {}; if ((def.torchExtras && EXTRA.test(id)) || (light && k === 0)) o.torch = true;
+        if (def.looks && def.looks[id]) o.look = def.looks[id];
+        ins.push([id, sd, s[0], s[1], o]);
+      });
+      cues[key] = { in: ins };
+    } else if ((m = /^(Exit|Exeunt)\b(.*)/i.exec(text))) {
+      const rest = m[2].trim(), single = m[1].toLowerCase() === 'exit';
+      const spk = (def.speakers && def.speakers[who]) || SPEAKER[who];
+      let ids;
+      if (/^all but/i.test(rest)) { const keep = resolveNames(rest, present, false, def); ids = [...present.keys()].filter(i => !keep.includes(i)); }
+      else { ids = resolveNames(rest, present, false, def); if (!ids.length) ids = single ? (spk ? [spk] : []) : [...present.keys()]; }
+      ids = ids.filter(i => present.has(i));
+      if (!ids.length) return;
+      cues[key] = { out: ids.map(id => { const s = present.get(id), sd = s && s[0] >= 480 ? 'R' : 'L';
+        if (s) taken.delete(s); present.delete(id); exitSide.set(id, sd); return [id, sd]; }) };
+    }
+  }
+  let prevWho = null;
+  const hand = k => { const hc = def.cues && def.cues[k];                  // hand-written blocking also counts as who is on stage
+    if (!hc || !PLAY.absorbHand) return;
+    for (const e of hc.in || []) present.set(e[0], e[2] == null ? null : [e[2], e[3]]);
+    for (const e of hc.out || []) present.delete(e[0]); };
+  sc.events.forEach((ev, i) => {
+    if (ev.t === 'dir') { handle(String(i), ev.text, PLAY.exitSpeaker ? prevWho : null); hand(String(i)); }       // a bare "Exit" is whoever spoke last
+    else { prevWho = ev.who; hand(String(i)); hand(i + 'l'); ev.post.forEach(p => handle(i + 'p', p, ev.who)); hand(i + 'p'); }
+  });
+  return cues;
+}
+
+function speakerId(who) { return (cur && cur.speakers && cur.speakers[who]) || SPEAKER[who] || null; }
+function speakerActor(who) { const id = speakerId(who); return id && id !== '*' && actors.get(id) || null; }
+
+function faceFor(st) {
+  if (!st || st.kind !== 'say') return;
+  const sp = speakerActor(st.who);
+  if (!sp) return;
+  for (const o of actors.values())
+    if (o !== sp && !o.walking && !o.lying && o.mode !== 'window' && Math.abs(o.x - sp.x) > 6) o.face = sp.x >= o.x ? 1 : -1;
+  if (sp.mode !== 'window' && !sp.lying) {
+    let tgt = lastSpeaker && lastSpeaker !== sp && actors.get(lastSpeaker.id) === lastSpeaker ? lastSpeaker : null;
+    if (!tgt) { let best = 1e9; for (const o of actors.values()) if (o !== sp && Math.abs(o.x - sp.x) < best) { best = Math.abs(o.x - sp.x); tgt = o; } }
+    if (tgt && Math.abs(tgt.x - sp.x) > 6) sp.face = tgt.x > sp.x ? 1 : -1;
+  }
+  lastSpeaker = sp;
+}
+
+function update(dt) {
+  let arrived = false;
+  for (const a of actors.values()) {
+    const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy);
+    if (d > 1) {
+      const sp = 150 * dt; if (d <= sp) { a.x = a.tx; a.y = a.ty; } else { a.x += dx / d * sp; a.y += dy / d * sp; }
+      a.walking = true; a.phase += dt * 10; if (Math.abs(dx) > 2) a.face = dx > 0 ? 1 : -1;
+    } else if (a.walking) { a.walking = false; arrived = true; if (a.leaving && a.fadeAtArrive) a.alphaT = 0; }
+    if (a.alpha < a.alphaT) a.alpha = Math.min(a.alphaT, a.alpha + dt * 3);
+    else if (a.alpha > a.alphaT) a.alpha = Math.max(a.alphaT, a.alpha - dt * 3);
+    if (a.leaving && !a.walking && (a.alpha <= 0 || a.tx < 0 || a.tx > W)) actors.delete(a.id);
+  }
+  if (arrived) faceFor(STEPS[idx]);
+}
+
+function render(t) {
+  ctx.clearRect(0, 0, W, H);
+  if (!cur) return;
+  ctx.drawImage(cur.bg, 0, 0);
+  const lights = cur.lights.map(l => ({ ...l, r: l.r * (.97 + .03 * Math.sin(t * 7 + l.x)) }));
+  const items = [...cur.layers.map(l => ({ y: l.y, img: l.img }))];
+  for (const a of actors.values()) items.push({ y: a.y + (a.mode === 'window' ? -200 : 0), a });   // window actor: behind the sill layer
+  items.sort((p, q) => p.y - q.y);
+  const spkNow = typing && speakerActor(typing.who);
+  for (const it of items) {
+    if (it.img) { ctx.drawImage(it.img, 0, 0); continue; }
+    const a = it.a;
+    a.speaking = !!(typing && !typing.done && spkNow === a);
+    if (a.mode === 'window') {
+      ctx.save(); ctx.beginPath(); ctx.rect(cur.win.x - cur.win.w / 2, cur.win.y - cur.win.h / 2, cur.win.w, cur.win.h); ctx.clip();
+      drawActor(ctx, a, t, lights); ctx.restore();
+    } else drawActor(ctx, a, t, lights);
+  }
+  if (cur.night) { ctx.fillStyle = `rgba(6,10,44,${cur.night})`; ctx.fillRect(0, 0, W, H); }
+  if (cur.warm) { ctx.fillStyle = `rgba(40,16,0,${cur.warm})`; ctx.fillRect(0, 0, W, H); }
+  ctx.globalCompositeOperation = 'lighter';
+  for (const l of lights) {
+    const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
+    g.addColorStop(0, `rgba(${l.c},${l.a})`); g.addColorStop(1, `rgba(${l.c},0)`);
+    ctx.fillStyle = g; ctx.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.font = '700 11px ui-monospace, Menlo, Consolas, monospace'; ctx.textAlign = 'center';
+  for (const a of actors.values()) {
+    if (a.mode === 'window' || a.alpha < .5) continue;
+    const label = a.spec.short || a.spec.name, w = ctx.measureText(label).width + 10, y = a.y + 17;
+    ctx.globalAlpha = .75 * a.alpha; ctx.fillStyle = '#06081c'; ctx.fillRect(a.x - w / 2, y - 11, w, 15);
+    ctx.globalAlpha = a.alpha; ctx.fillStyle = a === spkNow ? '#ffd866' : '#cdd3ff'; ctx.fillText(label, a.x, y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ================================================================ script -> steps
+   The same play in two voices: Shakespeare's words (MODE 'orig') or a modern translation of each speech (MODE 'mod').
+   Stage directions are shared; only the dialogue pages differ, so the step list is rebuilt when the mode changes. */
+const HAS_MODERN = DATA.scenes.some(sc => sc.events.some(e => e.modern_pages));
+let MODE = 'orig';
+try { if (HAS_MODERN && localStorage.getItem(PLAY.key + '.mode') === 'mod') MODE = 'mod'; } catch (e) { /* no storage */ }
+let STEPS = [], sceneFirst = [], LAST = 0, SAY_TOTAL = 0;
+function buildSteps(mode) {
+  const steps = [], first = [], introduced = new Set();
+  steps.push({ kind: 'title', scene: -1 });
+  DATA.scenes.forEach((sc, si) => {
+    first[si] = steps.length;
+    steps.push({ kind: 'card', scene: si });
+    sc.events.forEach((ev, ei) => {
+      if (ev.t === 'dir') steps.push({ kind: 'dir', scene: si, ev: ei, keys: [String(ei)], text: ev.text });
+      else {
+        const modern = mode === 'mod' && ev.modern_pages, pages = modern ? ev.modern_pages : ev.pages;
+        pages.forEach((pg, pi) => {
+          const intro = pi === 0 && !introduced.has(ev.who) && (ROLE_KEY[ev.who] || ev.who) in DATA.roles;
+          if (pi === 0) introduced.add(ev.who);
+          const keys = []; if (pi === 0) keys.push(String(ei)); if (pi === pages.length - 1) keys.push(ei + 'l');
+          steps.push({ kind: 'say', scene: si, ev: ei, keys, who: ev.who, text: pg, page: pi, pages: pages.length,
+                       role: intro ? DATA.roles[ROLE_KEY[ev.who] || ev.who] : '', noModern: mode === 'mod' && !modern });
+        });
+        ev.post.forEach(t => steps.push({ kind: 'dir', scene: si, ev: ei, post: true, keys: [ei + 'p'], text: t }));
+      }
+    });
+  });
+  steps.push({ kind: 'end', scene: DATA.scenes.length - 1 });
+  return { steps, first };
+}
+function useSteps(b) { STEPS = b.steps; sceneFirst = b.first; LAST = STEPS.length - 1; SAY_TOTAL = STEPS.filter(s => s.kind === 'say').length; }
+useSteps(buildSteps(MODE));
+
+/* ================================================================ UI */
+const bubble = $('bubble'), who = $('who'), vis = $('vis'), hid = $('hid'), more = $('more'), dirbox = $('dir'),
+      card = $('card'), cardbox = $('cardbox'), tail = $('tail');
+let idx = 0, sceneIdx = -1, typing = null, U_PX = 1;
+
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function splitHTML(raw, n) {            // visible / hidden halves of a page, keeping <i> notes balanced
+  let v = '', h = '', open = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i], dst = i < n ? 'v' : 'h';
+    if (i === n && open) { v += '</i>'; h += '<i class="note">'; }
+    let out;
+    if (ch === '\u27e6') { out = '<i class="note">'; open = true; }
+    else if (ch === '\u27e7') { out = '</i>'; open = false; }
+    else if (ch === '\n') out = '<br>';
+    else out = esc(ch);
+    if (dst === 'v') v += out; else h += out;
+  }
+  if (n >= raw.length && open) v += '</i>';
+  return [v, h];
+}
+function paint() { const [v, h] = splitHTML(typing.raw, typing.n | 0); vis.innerHTML = v; hid.innerHTML = h; more.className = typing.done ? 'on' : ''; }
+
+function placeBubble() {
+  if (bubble.style.display !== 'block') return;
+  const st = STEPS[idx], sp = speakerActor(st.who), u = U_PX;
+  const bw = bubble.offsetWidth / u, bh = bubble.offsetHeight / u;
+  let bx, by, mode = 'top', ax, ay;
+  if (sp && sp.mode === 'window') {
+    mode = 'left'; ax = cur.win.x - 30; ay = cur.win.y - 4;
+    bx = Math.max(14, cur.win.x - cur.win.w / 2 - 70 - bw); by = clamp(cur.win.y - bh / 2, 14, 190);
+  } else {
+    if (sp) { ax = sp.x; ay = sp.lying ? sp.y - 52 : sp.y - 30 * U; }
+    else if (speakerId(st.who) === '*') { const xs = [...actors.values()].map(a => a.x); ax = xs.length ? xs.reduce((p, q) => p + q, 0) / xs.length : W / 2; ay = 380; }
+    else { ax = 20; ay = 360; }                                      // off stage: "Within"
+    bx = clamp(ax - bw / 2, 14, W - 14 - bw); by = Math.max(10, Math.min(BUBBLE_BOTTOM, ay - 26) - bh);
+  }
+  bubble.style.left = bx * u + 'px'; bubble.style.top = by * u + 'px';
+  const poly = $('tp'), l1 = $('tl1'), l2 = $('tl2');
+  let pts, p1, p2;
+  if (mode === 'top') {
+    const yb = by + bh, tx = clamp(ax, bx + 40, bx + bw - 40);
+    pts = [[tx - 13, yb - 5], [tx + 13, yb - 5], [tx + 13, yb], [ax, ay], [tx - 13, yb]]; p1 = [[tx - 13, yb], [ax, ay]]; p2 = [[tx + 13, yb], [ax, ay]];
+  } else {
+    const xr = bx + bw, yb = clamp(ay, by + 28, by + bh - 28);
+    pts = [[xr - 5, yb - 13], [xr, yb - 13], [ax, ay], [xr, yb + 13], [xr - 5, yb + 13]]; p1 = [[xr, yb - 13], [ax, ay]]; p2 = [[xr, yb + 13], [ax, ay]];
+  }
+  poly.setAttribute('points', pts.map(p => p.join(',')).join(' '));
+  for (const [ln, p] of [[l1, p1], [l2, p2]]) { ln.setAttribute('x1', p[0][0]); ln.setAttribute('y1', p[0][1]); ln.setAttribute('x2', p[1][0]); ln.setAttribute('y2', p[1][1]); }
+}
+
+const actHref = n => `${PLAY.prefix}${n}.html`;
+function showStep(st, animated) {
+  bubble.style.display = 'none'; tail.style.display = 'none'; dirbox.style.display = 'none'; typing = null;
+  if (st.kind === 'title' || st.kind === 'card' || st.kind === 'end') {
+    card.className = '';
+    if (st.kind === 'title') cardbox.innerHTML = `<div><h1>${esc(PLAY.title)}</h1><h2>Act ${roman(ACT)}${META.place ? ' · ' + esc(META.place) : ''}</h2>
+      ${META.intro ? `<p>${esc(META.intro)}</p>` : ''}
+      <p class="small">${esc(PLAY.credit)}${HAS_MODERN ? '. Press <b>T</b> for ' + esc(PLAY.modernNote) : ''}</p>
+      <div class="go">PRESS SPACE</div>
+      <p class="small"><a href="${PLAY.index}">\u2190 Index</a>${ACT > 1 ? ` &nbsp;·&nbsp; <a href="${actHref(ACT - 1)}#end">\u2190 Act ${roman(ACT - 1)}</a>` : ''}</p></div>`;
+    else if (st.kind === 'card') { const sc = DATA.scenes[st.scene];
+      cardbox.innerHTML = `<div><h1 style="font-size:calc(var(--u)*30)">ACT ${roman(ACT)} · SCENE ${roman(st.scene + 1)}</h1><h2>${esc(sc.location)}</h2><div class="go">PRESS SPACE</div></div>`; }
+    else cardbox.innerHTML = ACT < PLAY.nacts
+      ? `<div><h1 style="font-size:calc(var(--u)*40)">END OF ACT ${roman(ACT)}</h1>${META.after ? `<p>${esc(META.after)}</p>` : ''}
+         <a class="btn" href="${actHref(ACT + 1)}">Continue to Act ${roman(ACT + 1)} \u2192</a>
+         <div class="go">PRESS SPACE</div><p class="small">\u2190 to go back &nbsp;·&nbsp; <a href="${PLAY.index}">Index</a></p></div>`
+      : `<div><h1 style="font-size:calc(var(--u)*46)">THE END</h1>${META.after ? `<p>${esc(META.after)}</p>` : ''}
+         <a class="btn" href="${PLAY.index}">Back to the index</a>
+         <p class="small">\u2190 to go back &nbsp;·&nbsp; <a href="${actHref(1)}">${esc(PLAY.againAct)}</a></p></div>`;
+  } else card.className = 'off';
+  if (st.kind === 'dir') { dirbox.textContent = st.text; dirbox.style.display = 'block'; }
+  if (st.kind === 'say') {
+    const label = SPEAKER_LABEL[st.who] || st.who;
+    who.innerHTML = esc(label) + (st.role ? `<small>${esc(st.role)}</small>` : '');
+    $('tag').textContent = MODE === 'mod' ? (st.noModern ? 'ORIGINAL · NO TRANSLATION' : 'MODERN') : '';
+    typing = { raw: st.text, n: animated ? 0 : st.text.length, done: !animated, who: st.who };
+    bubble.style.display = 'block'; tail.style.display = 'block'; paint(); placeBubble();
+  }
+}
+
+function hud() {
+  const st = STEPS[idx], sc = DATA.scenes[st.scene];
+  $('where').textContent = st.kind === 'title' ? ` · ACT ${roman(ACT)}` : ` · ACT ${roman(ACT)} · SCENE ${st.scene + 1} — ${sc.location}`;
+  $('nav').innerHTML = ACTS.map(a => `<a href="${actHref(a.n)}"${a.n === ACT ? ' class="cur"' : ''}>${roman(a.n)}</a>`).join('');
+  const said = STEPS.slice(0, idx + 1).filter(s => s.kind === 'say').length;
+  $('count').textContent = `${said} / ${SAY_TOTAL}`;
+  $('barfill').style.width = (idx / LAST * 100) + '%';
+}
+
+function enterScene(si) {
+  sceneIdx = si; actors.clear(); lastSpeaker = null;
+  cur = si >= 0 ? SCENE_DEFS[DATA.scenes[si].id] : null;
+  if (cur && cur.cues.init) applyCue(cur.cues.init, true);
+}
+function applyStepStage(st, instant) {
+  if (st.kind === 'card') enterScene(st.scene);
+  if (st.keys && cur) for (const k of st.keys) applyCue(cur.cues[k], instant);
+  if (st.kind === 'say') faceFor(st);
+}
+function remember() {
+  try {
+    localStorage.setItem(PLAY.key + '.pos', JSON.stringify({ act: ACT, step: idx, scene: STEPS[idx].scene, t: Date.now() }));
+    if (STEPS[idx].kind === 'end') { const d = new Set(JSON.parse(localStorage.getItem(PLAY.key + '.done') || '[]')); d.add(ACT); localStorage.setItem(PLAY.key + '.done', JSON.stringify([...d])); }
+  } catch (e) { /* storage unavailable (private mode, file://): resuming just won't be offered */ }
+}
+function go(i, animate) {
+  i = clamp(i, 0, LAST);
+  const st = STEPS[i];
+  if (animate && i === idx + 1) applyStepStage(st, false);
+  else {
+    enterScene(st.scene);
+    const from = st.scene >= 0 ? sceneFirst[st.scene] : 0;
+    for (let j = from; j <= i; j++) applyStepStage(STEPS[j], true);
+    if (st.kind === 'title') enterScene(-1);
+  }
+  idx = i; showStep(st, animate && st.kind === 'say'); hud(); updateCast();
+  history.replaceState(null, '', '#' + i); remember();
+}
+function next() {
+  if (typing && !typing.done) { typing.n = typing.raw.length; typing.done = true; paint(); return; }
+  if (idx >= LAST) { location.href = ACT < PLAY.nacts ? actHref(ACT + 1) : PLAY.index; return; }
+  go(idx + 1, true);
+}
+function prev() {
+  if (idx > 0) go(idx - 1, false);
+  else location.href = ACT > 1 ? actHref(ACT - 1) + '#end' : PLAY.index;
+}
+
+/* ================================================================ cast panel */
+const side = $('sidein');
+const portraits = {};
+function portrait(id) {                     // head-and-shoulders crop of the stage sprite, drawn once per character
+  if (portraits[id]) return portraits[id];
+  const c = document.createElement('canvas'); c.width = 60; c.height = 72;
+  const pc = c.getContext('2d'); pc.imageSmoothingEnabled = false;
+  drawActor(pc, { spec: CHARS[id], x: 30, y: 99, face: 1, alpha: 1, phase: 0, walking: false, speaking: false, drawn: false, torch: false, lying: false, mode: 'stand' }, 0, []);
+  return (portraits[id] = c.toDataURL());
+}
+const pickAct = v => { if (typeof v === 'string' || !v) return v || ''; let best = ''; for (const k of Object.keys(v).map(Number).sort((a, b) => a - b)) if (k <= ACT) best = v[k]; return best; };
+const pinned = new Set();
+let castSig = '';
+function castEntries() {
+  const present = new Set([...actors.values()].filter(a => !a.leaving).map(a => a.id));
+  const st = STEPS[idx], sp = st && st.kind === 'say' ? speakerId(st.who) : null;
+  if (sp && sp !== '*') present.add(sp);                      // e.g. the Sailor calling from off stage
+  const out = [];
+  for (const k of CAST.order) {
+    const g = CAST.groups[k];
+    if (g) { const here = g.ids.filter(i => present.has(i)), n = here.length;
+      if (n) out.push({ k, name: n > 1 ? g.name : g.single || g.name, role: n > 1 ? '\u00d7 ' + n : '', text: pickAct(g.text), pid: here[0], spk: sp && here.includes(sp) }); }
+    else if (present.has(k)) {
+      const b = CAST.bios[k] || {};
+      out.push({ k, name: CHARS[k].name, role: DATA.roles[DP_KEY[k]] || b.role || '', text: pickAct(b.text), pid: (actors.get(k) && actors.get(k).look) || k, spk: k === sp });
+    }
+  }
+  return out;
+}
+function updateCast(force) {
+  const es = castEntries(), sig = es.map(e => e.k + (e.spk ? '*' : '') + e.role).join('|') + [...pinned].join();
+  if (sig === castSig && !force) return;
+  castSig = sig;
+  side.innerHTML = '<h3>WHO\u2019S ON STAGE</h3>' + es.map(e =>
+    `<div class="pc${e.spk ? ' spk' : ''}${pinned.has(e.k) ? ' open' : ''}" data-k="${e.k}"><img alt="" src="${portrait(e.pid)}">
+       <div><b>${esc(e.name)}</b>${e.role ? `<span class="role">${esc(e.role)}</span>` : ''}${e.text ? `<p>${esc(e.text)}</p>` : ''}</div></div>`).join('')
+    + '<div class="note">Descriptions are written for this player, not taken from Shakespeare. Each describes the character as the act begins. Click a card to expand it.</div>';
+  const s = side.querySelector('.spk'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' });
+}
+side.addEventListener('click', e => {
+  e.stopPropagation(); const pc = e.target.closest && e.target.closest('.pc'); if (!pc) return;
+  const k = pc.dataset.k; pinned.has(k) ? pinned.delete(k) : pinned.add(k); updateCast(true);
+});
+
+/* ================================================================ original / modern */
+let toastTimer = 0;
+function toast(msg, ms) {
+  const t = $('toast'); t.textContent = msg; t.style.opacity = 1;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.opacity = 0; }, ms || 3000);
+}
+function syncMode() {
+  const b = $('mode'); b.dataset.mode = MODE; b.style.display = HAS_MODERN ? '' : 'none';
+}
+function setMode(m) {
+  if (!HAS_MODERN || m === MODE) return;
+  const old = STEPS[idx], frac = old.kind === 'say' && old.pages > 1 ? old.page / (old.pages - 1) : 0;
+  MODE = m; try { localStorage.setItem(PLAY.key + '.mode', m); } catch (e) { /* no storage */ }
+  useSteps(buildSteps(m));
+  let ni = -1;
+  if (old.kind === 'say') {                                   // same speech, and the page at the same fraction through it
+    const same = STEPS.map((s, i) => [s, i]).filter(([s]) => s.kind === 'say' && s.scene === old.scene && s.ev === old.ev);
+    if (same.length) ni = same[Math.round(frac * (same.length - 1))][1];
+  } else if (old.kind === 'dir') ni = STEPS.findIndex(s => s.kind === 'dir' && s.scene === old.scene && s.ev === old.ev && !!s.post === !!old.post);
+  else ni = STEPS.findIndex(s => s.kind === old.kind && s.scene === old.scene);
+  go(ni < 0 ? Math.min(idx, LAST) : ni, false); syncMode();
+  toast(m === 'mod' ? 'Modern translation' : "Shakespeare's original", 1600);
+}
+const toggleMode = () => setMode(MODE === 'mod' ? 'orig' : 'mod');
+const toggleCast = () => { document.body.classList.toggle('nocast'); resize(); };
+$('mode').addEventListener('click', e => { toggleMode(); e.currentTarget.blur(); });   // blur: Space must keep meaning "next"
+
+function sceneStep(d) {                                         // jump to the start of the next / previous scene
+  const sc = Math.max(0, STEPS[idx].scene), start = sceneFirst[sc];
+  if (d > 0) go(sc + 1 < sceneFirst.length ? sceneFirst[sc + 1] : LAST, false);
+  else go(idx > start + 1 || sc === 0 ? start : sceneFirst[sc - 1], false);
+}
+
+/* ================================================================ game controller (Gamepad API)
+   Pair the controller in the operating system's Bluetooth settings, then press any button while this page is focused:
+   browsers only reveal a gamepad once it has been used. Standard layout (Xbox / PlayStation / Switch Pro / 8BitDo...). */
+const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+const padState = {};
+let padKnown = false;
+function announcePad(gp) {
+  if (padKnown) return; padKnown = true;
+  const name = (gp.id || 'Controller').replace(/\s*\(.*$/, '').trim() || 'Controller';
+  toast('\ud83c\udfae ' + name + ' connected\nA next  \u00b7  B back  \u00b7  X original / modern  \u00b7  Y cast panel  \u00b7  LB / RB scene  \u00b7  Start index', 6500);
+  $('padhint').textContent = '  |  \ud83c\udfae A next · B back · X modern · Y panel · LB/RB scene · Start index';
+}
+function padRepeat(st, key, active, now) {                      // true on press, then auto-repeat while held
+  const r = st.rep[key] || (st.rep[key] = { on: false, t: 0 });
+  if (!active) { r.on = false; return false; }
+  if (!r.on) { r.on = true; r.t = now + 420; return true; }
+  if (now >= r.t) { r.t = now + 140; return true; }
+  return false;
+}
+function pollPads(now) {
+  const list = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const gp of list) {
+    if (!gp || !gp.connected) continue;
+    const pressed = gp.buttons.map(b => !!(b && b.pressed));
+    // first sight: remember what is already held, so a press that carried over from the previous page isn't replayed
+    const st = padState[gp.index] || (padState[gp.index] = { prev: pressed.slice(), rep: {} });
+    announcePad(gp);
+    const down = i => pressed[i], edge = i => pressed[i] && !st.prev[i], ax = gp.axes[0] || 0;
+    const fwd = padRepeat(st, 'f', down(PAD.RIGHT) || ax > .6, now), back = padRepeat(st, 'b', down(PAD.LEFT) || ax < -.6, now);
+    if (edge(PAD.A) || edge(PAD.RT) || fwd) next();
+    else if (edge(PAD.B) || edge(PAD.LT) || back) prev();
+    if (edge(PAD.RB)) sceneStep(1);
+    if (edge(PAD.LB)) sceneStep(-1);
+    if (edge(PAD.X)) toggleMode();
+    if (edge(PAD.Y)) toggleCast();
+    if (edge(PAD.START)) location.href = PLAY.index;
+    st.prev = pressed;
+  }
+}
+addEventListener('gamepadconnected', e => announcePad(e.gamepad));
+addEventListener('gamepaddisconnected', () => { padKnown = false; $('padhint').textContent = ''; toast('Controller disconnected', 2000); });
+
+/* ================================================================ input + loop */
+addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); if (!e.repeat) next(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); prev(); }
+  else if (e.key >= '1' && e.key <= String(DATA.scenes.length)) go(sceneFirst[+e.key - 1], false);
+  else if (e.key === 't' || e.key === 'T') toggleMode();
+  else if (e.key === 'c' || e.key === 'C') toggleCast();
+  else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+});
+$('game').addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('a, #bubble')) return;          // links, and the speech bubble (select text there, don't advance)
+  const sel = window.getSelection && window.getSelection();
+  if (sel && !sel.isCollapsed && sel.toString().trim()) return;            // just finished dragging a selection elsewhere
+  next();
+});
+
+function resize() {
+  const SIDE = document.body.classList.contains('nocast') ? 0 : 290 + 14;           // panel + gap, in stage units
+  U_PX = Math.max(.3, Math.min((innerWidth - 24) / (W + SIDE), (innerHeight - 70) / 540));
+  document.documentElement.style.setProperty('--u', U_PX + 'px');
+  placeBubble();
+}
+addEventListener('resize', resize);
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (typing && !typing.done) { typing.n += CPS * dt; if (typing.n >= typing.raw.length) { typing.n = typing.raw.length; typing.done = true; } paint(); }
+  pollPads(now); update(dt); render(now / 1000); placeBubble(); updateCast();
+  requestAnimationFrame(frame);
+}
+
+/* ================================================================ boot */
+for (const sc of DATA.scenes) {
+  const def = STAGING[sc.id], bd = BACKDROPS[def.bg](def.bgOpts);
+  const slots = def.slots || bd.slots || { front: FRONT, back: BACK };
+  const auto = def.auto === false ? {} : autoStage(sc, def, slots);
+  const cues = auto; for (const k of Object.keys(def.cues || {})) cues[k] = mergeCue(auto[k], def.cues[k]);
+  SCENE_DEFS[sc.id] = Object.assign(bd, { cues, y0: def.y0 || 455, speakers: def.speakers });
+}
+resize();
+const h = location.hash.slice(1);
+const start = h === 'end' ? LAST : /^scene\d+$/.test(h) ? sceneFirst[+h.slice(5) - 1] : parseInt(h, 10);
+go(Number.isFinite(start) ? start : 0, false); syncMode();
+requestAnimationFrame(frame);
+window.__othello = { go, next, prev, get STEPS() { return STEPS; }, get MODE() { return MODE; }, setMode, toggleMode, sceneStep, pollPads, actors, SCENE_DEFS, DATA, CHARS, speakerId };   // handy for debugging in the console
+})();
+</script>
+</body>
+</html>

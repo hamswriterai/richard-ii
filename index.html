@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Richard II — played out in 2D</title>
+<style>
+  * { box-sizing: border-box; }
+  html { background: #07070d; }
+  body { margin: 0; color: #cfd3f0; font: 18px/1.65 Georgia, "Times New Roman", serif; }
+  a { color: #9fb0ff; }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 0 24px 80px; }
+  header { text-align: center; padding: 72px 0 36px; background: radial-gradient(ellipse at 50% 0, #1a2250 0, #07070d 70%); margin: 0 -24px; }
+  h1 { margin: 0; font-size: 64px; font-weight: 400; letter-spacing: .24em; color: #f1e6c6; padding-left: .24em; }
+  .sub { margin: 6px 0 0; font-size: 24px; color: #ffd866; letter-spacing: .08em; }
+  .by { margin: 14px 0 0; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; color: #7c84b8; letter-spacing: .12em; text-transform: uppercase; }
+  .cta { margin: 34px 0 0; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 12px 26px; border: 2px solid #ffd866; border-radius: 10px; color: #ffd866; text-decoration: none; background: #0d1352; font-size: 20px; }
+  .btn:hover { background: #17205f; }
+  .btn.alt { border-color: #5a66b0; color: #b8c2f4; background: transparent; }
+  #resume { display: none; }
+  h2 { margin: 56px 0 6px; font-size: 30px; font-weight: 400; color: #f1e6c6; letter-spacing: .04em; }
+  h2 + .lede { margin-top: 0; color: #8e98d6; font-size: 16px; font-style: italic; }
+  h3 { margin: 26px 0 4px; font-size: 20px; color: #ffd866; font-weight: 400; }
+  p { margin: 12px 0; }
+  ul { padding-left: 22px; } li { margin: 6px 0; }
+  .card { background: #0c1136; border: 2px solid #1e2660; border-radius: 12px; padding: 18px 22px; margin: 14px 0; }
+  .acts { display: grid; gap: 14px; }
+  .act { display: grid; grid-template-columns: 64px 1fr; gap: 18px; align-items: start; background: #0c1136; border: 2px solid #1e2660; border-radius: 12px; padding: 18px 22px; }
+  .act .no { font-size: 46px; line-height: 1; color: #ffd866; text-align: center; letter-spacing: .02em; }
+  .act .no small { display: block; font: 11px/1.2 ui-monospace, Menlo, monospace; color: #7c84b8; letter-spacing: .14em; margin-bottom: 6px; }
+  .act h3 { margin: 0; font-size: 22px; color: #f1e6c6; }
+  .act h3 a { color: inherit; text-decoration: none; } .act h3 a:hover { color: #ffd866; }
+  .act p { margin: 6px 0 10px; font-size: 16.5px; }
+  .scenes { display: flex; flex-wrap: wrap; gap: 8px; font: 13px/1.3 ui-monospace, Menlo, Consolas, monospace; }
+  .scenes a { text-decoration: none; padding: 5px 10px; border: 1px solid #2b3470; border-radius: 6px; color: #9fb0ff; background: #080c28; }
+  .scenes a:hover { border-color: #ffd866; color: #ffd866; }
+  .done { color: #7bd88f; font: 12px ui-monospace, Menlo, monospace; margin-left: 10px; letter-spacing: .08em; }
+  .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+  .who { display: flex; gap: 14px; background: #0c1136; border: 2px solid #1e2660; border-radius: 12px; padding: 12px 14px; font-size: 15.5px; line-height: 1.45; }
+  .who img { width: 60px; height: 72px; flex: none; image-rendering: pixelated; background: #070a22; border-radius: 6px; }
+  .who b { display: block; color: #f1e6c6; font-size: 17px; } .who i { color: #8e9ad8; display: block; font-size: 14px; margin-bottom: 3px; }
+  details { background: #0c1136; border: 2px solid #1e2660; border-radius: 12px; padding: 14px 22px; margin: 16px 0; }
+  summary { cursor: pointer; color: #ffd866; font-size: 19px; }
+  details[open] summary { margin-bottom: 8px; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; font-size: 16px; }
+  kbd { font: 13px ui-monospace, Menlo, monospace; background: #151b4a; border: 1px solid #343e8a; border-bottom-width: 3px; border-radius: 5px; padding: 1px 8px; color: #e9ecff; white-space: nowrap; }
+  a:focus-visible, summary:focus-visible, .btn:focus-visible { outline: 3px solid #ffd866; outline-offset: 3px; border-radius: 6px; }
+  .pad { color: #7ad6c0; }
+  footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid #1e2660; font-size: 14.5px; color: #7c84b8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1 style="font-size:56px">RICHARD II</h1>
+  <div class="sub">The Tragedy of King Richard the Second</div>
+  <div class="by">William Shakespeare · played out in 2D</div>
+  <div class="cta">
+    <a class="btn" id="resume" href="#"></a>
+    <a class="btn" href="richard-ii-act1.html">Begin at Act I</a>
+    <a class="btn alt" href="#before">Before you start</a>
+    <a class="btn alt" href="index.html">Also: Othello</a>
+  </div>
+</header>
+
+<p style="margin-top:34px">Richard II is a play about what makes a king: birth, or the ability to rule. Its king is a poet who believes that God put the crown on his head and no one can take it off. Its challenger is a practical man who takes it anyway. This edition lets you read it like a story. Characters walk on and off a small stage, and every speech appears in a bubble, in <strong>Shakespeare's exact words</strong>, one press of <kbd>Space</kbd> at a time. If the language gets in the way, one button switches any speech to a <strong>modern-English paraphrase</strong> and back again. It's meant to make the play easier to follow, not to replace the text.</p>
+
+<h2 id="before">Before you start</h2>
+<p class="lede">A few minutes of context, with no spoilers beyond the first act.</p>
+
+<h3>The setting</h3>
+<p>The play is set in <strong>England</strong> in the late 1390s, at the end of the Middle Ages, with scenes in London, Windsor, Coventry, Wales and Pomfret. Richard became king at ten, in 1377, and has been on the throne for twenty years. Shakespeare wrote the play around 1595, drawing mainly on Holinshed's <em>Chronicles</em>. It is the first of four plays (with <em>Henry IV</em> parts 1 and 2 and <em>Henry V</em>) that tell what happened to England after this crown changed hands, so the ending of this play is the beginning of the next.</p>
+
+<h3>The situation</h3>
+<p><strong>King Richard</strong> is charming, eloquent, and sure that a king answers to God alone. His court is full of flatterers, his treasury is empty, and the old nobility is restless. His uncle <strong>John of Gaunt</strong>, Duke of Lancaster, is respected and ill. Gaunt's son <strong>Henry Bolingbroke</strong> has just accused <strong>Thomas Mowbray</strong> of treason, and the King must decide what to do about it. Over five acts we watch what he does.</p>
+
+<h3>Things that make it easier to follow</h3>
+<ul>
+  <li><strong>The whole play is verse.</strong> Unlike most of Shakespeare there is hardly any prose: it is mostly unrhymed lines of ten syllables, with rhyming couplets at the end of scenes and for set pieces. The player breaks verse into its original lines.</li>
+  <li><strong>Names and titles.</strong> People are often called by their title rather than their name: <em>Lancaster</em> and <em>Gaunt</em> are the same man; <em>Hereford</em>, <em>Harry</em>, <em>Bolingbroke</em> and <em>Derby</em> are another; <em>Norfolk</em> is Mowbray. “<em>Liege</em>” means lord or sovereign, and “<em>cousin</em>” is used for almost any relative.</li>
+  <li><strong>Two duchesses.</strong> The <em>Duchess of Gloucester</em> in Act I (a widow, whose husband was murdered) is a different person from the <em>Duchess of York</em> in Act V. The player labels each of them.</li>
+  <li><strong>Trial by combat.</strong> The “lists” are the enclosed ground where knights fought. A king could stop the fight at any time by throwing down his <em>warder</em> (staff).</li>
+  <li><strong>Divine right.</strong> The idea that a king is God's deputy, so deposing him is a sin, is the engine of the play. Watch who believes it, and when they stop.</li>
+  <li><strong>Gardens, mirrors, crowns.</strong> The play is full of images: the sun, the garden, the hollow crown, the broken glass. Richard loves to turn his troubles into speech.</li>
+  <li><strong>The old language.</strong> Words like <em>thou/thee</em> (you), <em>hath</em> (has), <em>anon</em> (soon), <em>prithee</em> (please) look strange for a page or two, then stop being strange. If a word defeats you, select it in the bubble and look it up.</li>
+</ul>
+
+<h3>Themes to carry with you</h3>
+<p>What gives a ruler the right to rule; the difference between a good king and a good talker; loyalty when it is costly; England as a place worth loving (Gaunt's speech in Act II is one of the best known in the language); and the way words can be a substitute for action. You don't need to look for these. They will find you.</p>
+
+<h2 id="acts">The five acts</h2>
+<p class="lede">Each card gives a spoiler-free taste of what to expect. Jump straight to any scene.</p>
+<div class="acts">
+<div class="act" data-act="1"><div class="no"><small>ACT</small>I</div><div><h3><a href="richard-ii-act1.html">A quarrel at court</a></h3><p>Two lords accuse each other of treason, and the King steps in with a verdict nobody expected.</p><div class="scenes"><a href="richard-ii-act1.html#scene1">1 &middot; London</a><a href="richard-ii-act1.html#scene2">2 &middot; London</a><a href="richard-ii-act1.html#scene3">3 &middot; The lists at Coventry</a><a href="richard-ii-act1.html#scene4">4 &middot; London</a></div></div></div>
+<div class="act" data-act="2"><div class="no"><small>ACT</small>II</div><div><h3><a href="richard-ii-act2.html">A dying man speaks</a></h3><p>Gaunt says what no one else dares, and the King’s answer costs him his friends.</p><div class="scenes"><a href="richard-ii-act2.html#scene1">1 &middot; London</a><a href="richard-ii-act2.html#scene2">2 &middot; Windsor Castle</a><a href="richard-ii-act2.html#scene3">3 &middot; Gloucestershire</a><a href="richard-ii-act2.html#scene4">4 &middot; A camp in Wales</a></div></div></div>
+<div class="act" data-act="3"><div class="no"><small>ACT</small>III</div><div><h3><a href="richard-ii-act3.html">The King comes home</a></h3><p>Richard lands to find his kingdom slipping away, and discovers how much he has to say about it.</p><div class="scenes"><a href="richard-ii-act3.html#scene1">1 &middot; Bolingbroke's camp at Bristol</a><a href="richard-ii-act3.html#scene2">2 &middot; The coast of Wales</a><a href="richard-ii-act3.html#scene3">3 &middot; Wales</a><a href="richard-ii-act3.html#scene4">4 &middot; The Duke of YORK's garden</a></div></div></div>
+<div class="act" data-act="4"><div class="no"><small>ACT</small>IV</div><div><h3><a href="richard-ii-act4.html">Westminster Hall</a></h3><p>A crown changes hands, in public and not quite willingly.</p><div class="scenes"><a href="richard-ii-act4.html#scene1">1 &middot; Westminster Hall</a></div></div></div>
+<div class="act" data-act="5"><div class="no"><small>ACT</small>V</div><div><h3><a href="richard-ii-act5.html">After the crown</a></h3><p>The old king is alone with his thoughts, and the new one learns that a crown is easier to take than to keep.</p><div class="scenes"><a href="richard-ii-act5.html#scene1">1 &middot; London</a><a href="richard-ii-act5.html#scene2">2 &middot; The Duke of YORK's palace</a><a href="richard-ii-act5.html#scene3">3 &middot; Windsor Castle</a><a href="richard-ii-act5.html#scene4">4 &middot; Windsor Castle</a><a href="richard-ii-act5.html#scene5">5 &middot; Pomfret Castle</a><a href="richard-ii-act5.html#scene6">6 &middot; Windsor Castle</a></div></div></div>
+</div>
+
+<h2 id="cast">The cast</h2>
+<p class="lede">The people you'll meet most. Inside the player, a panel beside the stage shows who is on stage and who is speaking.</p>
+<div class="cast" id="cast"></div>
+
+<h2>The whole story, in brief</h2>
+<details>
+  <summary>Full plot summary (spoilers!)</summary>
+  <p><strong>Act I.</strong> Bolingbroke accuses Mowbray of treason, including the murder of the Duke of Gloucester. Richard, who may himself be implicated, tries to reconcile them and fails, so he schedules a trial by combat at Coventry. At the last moment he stops the fight and banishes both: Mowbray for life, Bolingbroke for ten years, cut to six when Gaunt, who is old and ill, protests. Richard and his favourites plan to pay for a war in Ireland by taxing the nobles, and Gaunt is dying.</p>
+  <p><strong>Act II.</strong> From his deathbed Gaunt tells Richard he is ruining England, and dies. Richard seizes Gaunt's estate, which is Bolingbroke's inheritance. York objects and is ignored. Richard sails for Ireland, leaving York as regent. Northumberland and others decide to join Bolingbroke, who lands with an army. York cannot resist him; the King's favourites flee; and a Welsh army that was meant to protect the King disbands, believing him dead.</p>
+  <p><strong>Act III.</strong> Bolingbroke has the favourites Bushy and Green executed. Richard returns to Wales and learns that his army has gone. He rallies, despairs, and gives up, with the speech about the death of kings. At Flint Castle he comes down to meet Bolingbroke and agrees to go to London. In York's garden a gardener tells the Queen what is happening in the kingdom.</p>
+  <p><strong>Act IV.</strong> In Westminster Hall, lords quarrel over who killed Gloucester. Bishop Carlisle protests against deposing a king. Richard is brought in and gives up the crown in a ritual of his own devising; he then calls for a mirror and smashes it. He is sent to the Tower, and Carlisle, the Abbot of Westminster and Aumerle begin to plot.</p>
+  <p><strong>Act V.</strong> Richard parts from his Queen, who is sent back to France, and is taken to Pomfret. York discovers that his son Aumerle is in the plot; York and the Duchess race to the new king, Henry IV, who pardons Aumerle. Alone in prison, Richard reflects on time and his own failures, and is attacked by Sir Pierce of Exton and his men. He kills two of them before he is killed. Exton brings the body to Henry, who had hoped for this, and now is horrified. He banishes Exton and vows to go on pilgrimage to wash away the guilt.</p>
+</details>
+
+<h2 id="how">How the player works</h2>
+<div class="card">
+  <div class="keys">
+    <div><kbd>Space</kbd> <kbd>→</kbd> <kbd>click</kbd></div><div>Finish the line being typed; press again for the next. The last press of an act moves on to the next act.</div>
+    <div><kbd>←</kbd> <kbd>Backspace</kbd></div><div>Step back. At the very start of an act, goes to the end of the previous one.</div>
+    <div><kbd>1</kbd> … <kbd>6</kbd></div><div>Jump to that scene of the current act.</div>
+    <div><kbd>T</kbd> or the <em>Original | Modern</em> button</div><div>Switch the dialogue between Shakespeare's words and a modern-English paraphrase. Your place in the speech is kept, and so is your choice, in every act.</div>
+    <div><kbd>C</kbd></div><div>Hide or show the “who's on stage” panel.</div>
+    <div><kbd>F</kbd></div><div>Fullscreen.</div>
+  </div>
+  <h3 style="margin-top:22px">With a game controller</h3>
+  <p style="font-size:16px">Pair your controller in your computer's Bluetooth settings, open this page, and press any button once (browsers only notice a controller after it has been used). Then:</p>
+  <div class="keys pad">
+    <div><kbd>A</kbd> <kbd>D-pad →</kbd> <kbd>RT</kbd></div><div>Next &nbsp;(hold <kbd>D-pad →</kbd> or the left stick to keep going)</div>
+    <div><kbd>B</kbd> <kbd>D-pad ←</kbd> <kbd>LT</kbd></div><div>Back</div>
+    <div><kbd>X</kbd></div><div>Original / modern English</div>
+    <div><kbd>Y</kbd></div><div>Show or hide the cast panel</div>
+    <div><kbd>LB</kbd> <kbd>RB</kbd></div><div>Previous / next scene</div>
+    <div><kbd>Start</kbd></div><div>Back to this index</div>
+  </div>
+  <p style="font-size:16px">On this page, the D-pad moves between links and <kbd>A</kbd> opens the highlighted one. (PlayStation buttons: ✕ = A, ○ = B, □ = X, △ = Y. Switch layouts are usually the same positions: B = A, A = B, Y = X, X = Y.)</p>
+  <p style="font-size:16px;margin-bottom:0">Your place is remembered in this browser, so you can close the tab and pick up later from here. The staging (who stands where, who falls, who carries a torch) is my interpretation. The words are not.</p>
+</div>
+
+<footer>
+  The original text is <em>The Tragedy of King Richard the Second</em> from <a href="https://www.gutenberg.org/ebooks/1776">Project Gutenberg</a> (#1776), in the public domain. The modern-English paraphrase of each speech was supplied with the project. The pixel characters, staging, cast descriptions, and this introduction were written for this project and are not part of Shakespeare's text.
+</footer>
+</div>
+
+<script>
+(() => {
+/* Shared by the game pages and the index: the cast's look, and how to draw one sprite. */
+const U = 3;   // size of one sprite "pixel" on the 960x540 stage
+
+const CHARS = {
+  // ---- Venice
+  rod:   { name: 'Roderigo', skin: '#e8c9a4', hair: '#7a4a22', style: 'short', top: '#3b5ba8', trim: '#e8d27a', pants: '#2a2f55', hat: 'plume', hatc: '#2c3d78', sword: true },
+  iago:  { name: 'Iago', skin: '#dcb78d', hair: '#2a1c14', style: 'short', beard: '#2a1c14', goatee: true, top: '#2f6b4a', trim: '#c9a24a', pants: '#3a2a20', cloak: '#4a3626', sword: true },
+  bra:   { name: 'Brabantio', skin: '#e6c7a2', hair: '#c9c9d2', style: 'bald', beard: '#e8e8ee', robe: true, top: '#6a2f8a', trim: '#e8d27a', hat: 'senator', hatc: '#1d1230' },
+  oth:   { name: 'Othello', skin: '#6e4528', hair: '#17110e', style: 'short', top: '#f0efe8', trim: '#d4a82e', belt: '#d4a82e', pants: '#2b2f45', cloak: '#a8262e', sword: true },
+  cas:   { name: 'Cassio', skin: '#ebcaa5', hair: '#5a3a22', style: 'short', top: '#b7342f', trim: '#e8d27a', pants: '#2f3350', sword: true },
+  des:   { name: 'Desdemona', skin: '#f3d6bb', hair: '#b9823c', style: 'long', robe: true, top: '#f4efe6', trim: '#7aa0d8', belt: '#7aa0d8' },
+  duke:  { name: 'Duke', skin: '#e6c7a2', hair: '#d8d8e0', style: 'short', beard: '#d8d8e0', robe: true, top: '#b8302b', trim: '#e8c24a', hat: 'corno', hatc: '#b8302b' },
+  sen1:  { name: 'First Senator', short: 'Senator', skin: '#e0bf9a', hair: '#8e8e9a', style: 'bald', beard: '#8e8e9a', robe: true, top: '#7a2a3a', trim: '#d8c070', hat: 'senator', hatc: '#161616' },
+  sen2:  { name: 'Second Senator', short: 'Senator', skin: '#dcb995', hair: '#4b4038', style: 'short', robe: true, top: '#2f3f7a', trim: '#d8c070', hat: 'senator', hatc: '#161616' },
+  // ---- Cyprus and the rest of the household
+  emi:   { name: 'Emilia', skin: '#e9c9a6', hair: '#3b2a20', style: 'long', robe: true, top: '#8a4a36', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#ece4d0' },
+  mon:   { name: 'Montano', skin: '#dcb68c', hair: '#9a9aa6', style: 'short', beard: '#9a9aa6', top: '#2f5a4a', trim: '#c8b060', pants: '#2a2f2a', cloak: '#3a4a3a', sword: true },
+  bia:   { name: 'Bianca', skin: '#f0d0b0', hair: '#2a1810', style: 'long', robe: true, top: '#d0602f', trim: '#f0c860', belt: '#f0c860' },
+  gra:   { name: 'Gratiano', skin: '#e2c29c', hair: '#a8a8b4', style: 'bald', beard: '#a8a8b4', robe: true, top: '#2f4a8a', trim: '#d8c070', hat: 'senator', hatc: '#1a1a2a' },
+  lod:   { name: 'Lodovico', skin: '#e6c7a2', hair: '#3a2a20', style: 'short', top: '#4a2f6a', trim: '#e0c870', belt: '#e0c870', pants: '#1f1a2a', cloak: '#2a2038', hat: 'plume', hatc: '#241a3a', sword: true },
+  clown: { name: 'Clown', skin: '#e6c7a2', hair: '#8a3a2a', style: 'short', top: '#c8432f', trim: '#f0c030', belt: '#f0c030', pants: '#2f5fa8', hat: 'jester', hatc: '#2f9a5a' },
+  herald:{ name: 'Herald', skin: '#e0bd98', hair: '#4a3020', style: 'short', top: '#e8d27a', trim: '#b8302b', pants: '#3a2a20', hat: 'plume', hatc: '#b8302b', prop: 'trumpet' },
+  // ---- crowd and extras (grouped into one card in the cast panel)
+  off1:  { name: 'Officer', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', hat: 'helm', sword: true },
+  off2:  { name: 'Officer', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', hat: 'helm', sword: true },
+  co1:   { name: 'Officer', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', hat: 'helm', sword: true },
+  co2:   { name: 'Officer', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', hat: 'helm', sword: true },
+  g1:    { name: 'Officer', skin: '#e2c09c', hair: '#5a3a22', style: 'short', top: '#5b4a3a', trim: '#aa8a5a', pants: '#2f2a24', hat: 'helm', sword: true },
+  g2:    { name: 'Officer', skin: '#d6b08a', hair: '#1f1812', style: 'short', top: '#5b4a3a', trim: '#aa8a5a', pants: '#2f2a24', hat: 'helm', sword: true },
+  g3:    { name: 'Officer', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#5b4a3a', trim: '#aa8a5a', pants: '#2f2a24', hat: 'helm', sword: true },
+  g4:    { name: 'Officer', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#5b4a3a', trim: '#aa8a5a', pants: '#2f2a24', hat: 'helm', sword: true },
+  sv1:   { name: 'Servant', skin: '#e2c09c', hair: '#6a4a2a', style: 'short', top: '#8a6f4a', trim: '#b89a66', pants: '#3a3024', hat: 'cap', hatc: '#5a4630' },
+  sv2:   { name: 'Servant', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#7a7f5a', trim: '#aaa86a', pants: '#3a3024', hat: 'cap', hatc: '#4e5238' },
+  att1:  { name: 'Attendant', skin: '#e2c09c', hair: '#4a3020', style: 'short', top: '#4f5d7a', trim: '#aab6d8', pants: '#2a2f40', hat: 'cap', hatc: '#34405a' },
+  att2:  { name: 'Attendant', skin: '#d6b08a', hair: '#1f1812', style: 'short', top: '#4f6a5a', trim: '#aad8c0', pants: '#2a3a30', hat: 'cap', hatc: '#34503f' },
+  att3:  { name: 'Attendant', skin: '#e2c09c', hair: '#6a4a2a', style: 'short', top: '#7a5f7a', trim: '#d8b8d8', pants: '#2f2a3a', hat: 'cap', hatc: '#4e3a50' },
+  gen1:  { name: 'Gentleman', skin: '#e2c09c', hair: '#4a3020', style: 'short', top: '#3f6a8a', trim: '#d8c070', pants: '#2a3040', hat: 'cap', hatc: '#2a4a64' },
+  gen2:  { name: 'Gentleman', skin: '#d6b08a', hair: '#1f1812', style: 'short', top: '#8a5a3a', trim: '#d8c070', pants: '#2f2a24', hat: 'cap', hatc: '#5a3a24' },
+  gen3:  { name: 'Gentleman', skin: '#e6c7a2', hair: '#7a5a3a', style: 'short', top: '#5a7a4a', trim: '#d8c070', pants: '#2a3a2a', hat: 'cap', hatc: '#3a5a2a' },
+  gen4:  { name: 'Gentleman', skin: '#dcb68c', hair: '#2a2018', style: 'short', top: '#7a3a4a', trim: '#d8c070', pants: '#3a2a30', hat: 'cap', hatc: '#5a2434' },
+  mus1:  { name: 'Musician', skin: '#e2c09c', hair: '#5a3a22', style: 'short', top: '#6a4a8a', trim: '#e0c870', pants: '#2a2438', hat: 'beret', hatc: '#4a2f6a' },
+  mus2:  { name: 'Musician', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#3a6a6a', trim: '#e0c870', pants: '#243434', hat: 'beret', hatc: '#2a4a4a' },
+  mus3:  { name: 'Musician', skin: '#e6c7a2', hair: '#8a5a2a', style: 'short', top: '#8a6a3a', trim: '#e0c870', pants: '#34281a', hat: 'beret', hatc: '#5a4224' },
+  ppl1:  { name: 'Townsman', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#a07a4a', trim: '#c8aa78', pants: '#3a2c20', hat: 'cap', hatc: '#6a4a2a' },
+  ppl2:  { name: 'Townswoman', skin: '#e6c7a2', hair: '#4a2a1a', style: 'long', robe: true, top: '#a84a5a', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#ece4d0' },
+  ppl3:  { name: 'Townsman', skin: '#dcb68c', hair: '#7a5a3a', style: 'short', top: '#5a7a8a', trim: '#aac0c8', pants: '#2a3238', hat: 'cap', hatc: '#34505a' },
+  sailor:{ name: 'Sailor', skin: '#d7ad84', hair: '#6a4a2a', style: 'short', top: '#e8e6dc', trim: '#2f4f8f', pants: '#2f4f8f', hat: 'sailor' },
+  mess:  { name: 'Messenger', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#a8864a', trim: '#e8d27a', pants: '#4a3a24', hat: 'plume', hatc: '#6a4a2a' },
+};
+
+function shade(h, a) {
+  const n = parseInt(h.slice(1), 16);
+  const c = s => Math.max(0, Math.min(255, ((n >> s) & 255) + a));
+  return '#' + ((1 << 24) | (c(16) << 16) | (c(8) << 8) | c(0)).toString(16).slice(1);
+}
+
+/* Draw one character on canvas context `c`.
+   a: { spec, x, y (feet), face (+1/-1), alpha, phase, walking, speaking, drawn, torch, lying, mode }
+   lights: array; torches push a glow into it. */
+function drawActor(c, a, t, lights) {
+  const s = a.spec;
+  const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x * U, y * U, w * U, h * U); };
+  c.save(); c.globalAlpha = a.alpha;
+  const sw = a.walking ? Math.sin(a.phase) : 0;
+  const talk = a.speaking && Math.sin(t * 11) > 0;
+  const bob = a.lying ? 0 : a.walking ? -Math.abs(Math.sin(a.phase)) * 2 : (a.speaking && Math.sin(t * 5) > .75 ? -2 : 0);
+  if (a.lying) {                                  // lying on the floor (or a bed): rotate the whole figure
+    c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(a.x, a.y + 2, 46, 8, 0, 0, 7); c.fill();
+    c.translate(Math.round(a.x - 44 * a.face), Math.round(a.y - 14)); c.scale(a.face, 1); c.rotate(Math.PI / 2);
+  } else {
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(a.x, a.y, 8 * U, 2.2 * U, 0, 0, 7); c.fill();
+    c.translate(Math.round(a.x), Math.round(a.y + bob)); c.scale(a.face, 1);
+  }
+  if (s.cloak) { R(-6, -14, 12, 12, s.cloak); R(-6, -3, 12, 1, shade(s.cloak, -30)); }
+  if (s.robe) {
+    R(-6, -9, 12, 9, s.top); R(-6, -1, 12, 1, s.trim); R(-1, -9, 2, 8, shade(s.top, 25));
+    const f = sw > .3 ? 1 : 0; R(-3 + f, 0, 3, 1, '#1c1a1a'); R(1 - f, 0, 3, 1, '#1c1a1a');
+  } else {
+    const l = sw > .35 ? -1 : 0, r = sw < -.35 ? -1 : 0;
+    R(-4, -5 + l, 3, 4, s.pants); R(1, -5 + r, 3, 4, s.pants);
+    R(-4, -1 + l, 3, 1, '#1c1a1a'); R(1, -1 + r, 3, 1, '#1c1a1a');
+  }
+  R(-5, -14, 10, 9, s.top); R(-3, -14, 6, 1, s.trim); R(-5, -6, 10, 1, s.belt || s.trim);
+  if (s.sword && !a.drawn && !s.robe) R(-7, -9, 1, 6, '#6a5a44');            // scabbard
+  const ar = sw * 1.2 | 0;
+  const gesture = talk && a.mode !== 'window' && !a.torch && !a.drawn && !a.lying && !s.prop;
+  R(-7, -13 - ar, 2, 7, s.top); R(-7, -6 - ar, 2, 2, s.skin);
+  if (a.drawn)       { R(5, -18, 2, 5, s.top); R(5, -20, 2, 2, s.skin); R(7, -28, 1, 16, '#e6edf5'); R(6, -12, 3, 1, '#c8a02a'); R(7, -11, 1, 3, '#5a3b1f'); }
+  else if (a.torch)  { R(5, -13, 2, 5, s.top); R(5, -8, 2, 2, s.skin); R(7, -24, 1, 17, '#5a3b1f');
+                       const fl = 3 + (Math.random() * 2 | 0); R(6, -24 - fl, 3, fl + 1, '#ff8a1e'); R(7, -24 - fl + 1, 1, fl, '#ffe27a');
+                       if (!a.lying) lights.push({ x: a.x + 7 * U * a.face, y: a.y - 26 * U, r: 100, c: '255,170,70', a: .26 }); }
+  else if (s.prop === 'trumpet') { R(5, -18, 2, 5, s.top); R(5, -20, 2, 2, s.skin); R(7, -20, 9, 2, '#e8c24a'); R(15, -23, 3, 8, '#f0d060'); }
+  else if (gesture)  { R(5, -18, 2, 6, s.top); R(5, -20, 2, 2, s.skin); }
+  else               { R(5, -13 + ar, 2, 7, s.top); R(5, -6 + ar, 2, 2, s.skin); }
+  // head
+  R(-5, -23, 10, 9, s.skin);
+  const hair = s.hair;
+  if (s.style === 'long') { R(-6, -22, 4, 14, hair); R(-5, -25, 10, 3, hair); R(-2, -23, 6, 1, hair); }
+  else if (s.style === 'bald') { R(-5, -24, 10, 1, hair); R(-5, -23, 2, 5, hair); }
+  else { R(-5, -25, 10, 3, hair); R(-5, -22, 3, 5, hair); }
+  if (s.beard) { if (s.goatee) { R(1, -17, 4, 1, s.beard); R(2, -15, 3, 3, s.beard); } else { R(1, -17, 4, 1, s.beard); R(-2, -15, 7, 4, s.beard); } }
+  R(0, -19, 1, 2, '#16121a'); R(3, -19, 1, 2, '#16121a'); R(5, -17, 1, 2, shade(s.skin, -28));
+  if (talk) R(2, -16, 2, 2, '#5e1f1f'); else if (!s.beard) R(2, -16, 2, 1, shade(s.skin, -45));
+  switch (s.hat) {
+    case 'cap':     R(-6, -27, 12, 3, s.hatc); R(-6, -24, 12, 1, shade(s.hatc, -25)); break;
+    case 'beret':   R(-6, -26, 12, 3, s.hatc); R(-4, -28, 8, 2, s.hatc); R(-6, -24, 12, 1, shade(s.hatc, -25)); break;
+    case 'coif':    R(-6, -26, 12, 4, s.hatc); R(-7, -23, 3, 12, s.hatc); R(-6, -22, 2, 1, shade(s.hatc, -20)); break;
+    case 'jester':  R(-6, -27, 12, 3, s.hatc); R(-8, -31, 3, 5, s.hatc); R(5, -31, 3, 5, '#f0c030'); R(-9, -33, 2, 2, '#ffe060'); R(7, -33, 2, 2, '#ffe060'); break;
+    case 'plume':   R(-6, -27, 12, 3, s.hatc); R(-6, -24, 12, 1, shade(s.hatc, -25)); R(-8, -32, 2, 7, '#f2f2f2'); R(-9, -33, 2, 3, '#dcdcdc'); break;
+    case 'senator': R(-6, -26, 12, 2, s.hatc); R(-5, -29, 10, 3, s.hatc); break;
+    case 'corno':   R(-5, -27, 10, 4, s.hatc); R(-6, -24, 12, 1, '#e8c24a'); R(-8, -31, 4, 6, s.hatc); R(-9, -32, 2, 2, '#e8c24a'); R(-5, -27, 10, 1, '#d8584a'); break;
+    case 'helm':    R(-6, -28, 12, 5, '#8f98a8'); R(-6, -24, 12, 1, '#5d6676'); R(-1, -31, 2, 3, '#b8302b'); R(4, -23, 1, 4, '#8f98a8'); break;
+    case 'sailor':  R(-6, -27, 12, 3, '#2f4f8f'); R(-6, -24, 12, 1, '#f4f4f4'); break;
+    case 'crown':   R(-6, -27, 12, 3, '#e8c24a'); R(-6, -30, 3, 3, '#e8c24a'); R(-1, -31, 3, 4, '#e8c24a'); R(3, -30, 3, 3, '#e8c24a'); R(-1, -27, 2, 2, '#c8243a'); R(-6, -25, 12, 1, '#b8921e'); break;
+    case 'coronet': R(-6, -27, 12, 2, '#d8d8e4'); R(-6, -29, 2, 2, '#d8d8e4'); R(-1, -30, 2, 3, '#d8d8e4'); R(4, -29, 2, 2, '#d8d8e4'); R(-6, -25, 12, 1, '#9a9ab0'); break;
+    case 'mitre':   R(-6, -27, 12, 3, s.hatc); R(-5, -31, 10, 4, s.hatc); R(-3, -35, 6, 4, s.hatc); R(-1, -34, 2, 3, '#e8c24a'); R(-2, -33, 4, 1, '#e8c24a'); R(-6, -25, 12, 1, '#e8c24a'); break;
+    case 'hood':    R(-6, -27, 12, 4, s.hatc); R(-7, -24, 2, 8, s.hatc); R(5, -24, 2, 8, s.hatc); break;
+    case 'straw':   R(-8, -26, 16, 2, '#d8b860'); R(-5, -29, 10, 3, '#e6c878'); R(-5, -27, 10, 1, '#8a6a30'); break;
+    case 'veil':    R(-6, -26, 12, 3, s.hatc); R(-7, -23, 3, 15, s.hatc); R(4, -23, 3, 12, s.hatc); R(-4, -28, 8, 2, '#e8c24a'); break;
+  }
+  c.restore();
+}
+
+/* Richard II's company, added to the shared roster (see ../sprites.js for the drawing code and the notation). */
+Object.assign(CHARS, {
+  // ---- the crown
+  ric:   { name: 'King Richard', short: 'Richard', skin: '#f2d6bc', hair: '#d9b45c', style: 'long', robe: true, top: '#7a1f3a', trim: '#f4efe0', belt: '#e8c24a', hat: 'crown' },
+  ricd:  { name: 'King Richard', short: 'Richard', skin: '#ecd0b6', hair: '#d9b45c', style: 'long', robe: true, top: '#4a4a58', trim: '#9a9aaa', belt: '#6a6a7a' },
+  bol:   { name: 'Bolingbroke', skin: '#e2bf9a', hair: '#3a2616', style: 'short', beard: '#3a2616', top: '#2f4f8f', trim: '#e8c24a', belt: '#e8c24a', pants: '#2a2f45', cloak: '#8a1f2a', sword: true },
+  bolk:  { name: 'King Henry', short: 'Henry', skin: '#e2bf9a', hair: '#3a2616', style: 'short', beard: '#3a2616', robe: true, top: '#5a1f2f', trim: '#f4efe0', belt: '#e8c24a', hat: 'crown' },
+  queen: { name: 'The Queen', short: 'Queen', skin: '#f3d6bb', hair: '#8a5a2a', style: 'long', robe: true, top: '#2a5a8a', trim: '#e8d27a', belt: '#e8d27a', hat: 'coronet' },
+  // ---- the old dukes
+  gaunt: { name: 'John of Gaunt', short: 'Gaunt', skin: '#e0c4a4', hair: '#e8e8ee', style: 'bald', beard: '#e8e8ee', robe: true, top: '#2f4f7a', trim: '#c8c8d8', belt: '#c8c8d8', hat: 'coronet' },
+  york:  { name: 'Duke of York', short: 'York', skin: '#dcb892', hair: '#a4a4b0', style: 'bald', beard: '#a4a4b0', robe: true, top: '#6a4a2a', trim: '#c8a850', belt: '#c8a850', hat: 'cap', hatc: '#4a3220' },
+  dgl:   { name: 'Duchess of Gloucester', short: 'Duchess', skin: '#f0d0b8', hair: '#2a1c14', style: 'long', robe: true, top: '#2a2a32', trim: '#8a8a9a', belt: '#8a8a9a', hat: 'veil', hatc: '#1c1c24' },
+  dyk:   { name: 'Duchess of York', short: 'Duchess', skin: '#ecc9a8', hair: '#8e8e9a', style: 'long', robe: true, top: '#6a2f5a', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#ece4d0' },
+  // ---- the lords
+  aum:   { name: 'Aumerle', skin: '#ecd0b0', hair: '#b8903a', style: 'short', top: '#d8bc5a', trim: '#7a1f3a', belt: '#7a1f3a', pants: '#3a2f55', cloak: '#f0ead8', sword: true },
+  nor:   { name: 'Northumberland', short: 'Northumb.', skin: '#d8b48c', hair: '#3a3a42', style: 'short', beard: '#3a3a42', top: '#6b6f7e', trim: '#aab0c0', pants: '#3a3f52', cloak: '#2a2a38', sword: true },
+  percy: { name: 'Harry Percy', short: 'Percy', skin: '#e8c9a4', hair: '#7a4a22', style: 'short', top: '#8a3a2a', trim: '#d8c070', pants: '#2f3a2a', cloak: '#2f3a2a', sword: true },
+  ross:  { name: 'Lord Ross', short: 'Ross', skin: '#e2c09c', hair: '#4a3020', style: 'short', beard: '#4a3020', goatee: true, top: '#2f6a5a', trim: '#d8c070', pants: '#243a34', cloak: '#1f4a40', sword: true },
+  will:  { name: 'Lord Willoughby', short: 'Willoughby', skin: '#d6b08a', hair: '#2a2018', style: 'short', top: '#5a4a8a', trim: '#d8c070', pants: '#2f2a44', cloak: '#3a2f5a', sword: true },
+  mow:   { name: 'Mowbray', skin: '#d8b48c', hair: '#1f1812', style: 'short', beard: '#1f1812', top: '#3a3a44', trim: '#c8c8d8', pants: '#22222c', cloak: '#7a1f2a', hat: 'helm', sword: true },
+  marsh: { name: 'Lord Marshal', short: 'Marshal', skin: '#dcb68c', hair: '#8a8a96', style: 'short', beard: '#8a8a96', top: '#7a5a2a', trim: '#e8d27a', pants: '#3a2a20', hat: 'cap', hatc: '#4a2f1a' },
+  her1:  { name: 'Herald', skin: '#e0bd98', hair: '#4a3020', style: 'short', top: '#e8d27a', trim: '#b8302b', pants: '#3a2a20', hat: 'plume', hatc: '#b8302b', prop: 'trumpet' },
+  her2:  { name: 'Herald', skin: '#dcb68c', hair: '#2a2018', style: 'short', top: '#e8d27a', trim: '#2f4f8f', pants: '#3a2a20', hat: 'plume', hatc: '#2f4f8f', prop: 'trumpet' },
+  surrey:{ name: 'Surrey', skin: '#ecd0b0', hair: '#8a5a2a', style: 'short', top: '#7a5a8a', trim: '#e8d27a', pants: '#2f2a44', cloak: '#4a3a5a', sword: true },
+  fitz:  { name: 'Fitzwater', skin: '#e2c09c', hair: '#5a3a22', style: 'short', beard: '#5a3a22', top: '#2a6a7a', trim: '#d8c070', pants: '#1f3a42', cloak: '#1f4a58', sword: true },
+  sal:   { name: 'Earl of Salisbury', short: 'Salisbury', skin: '#dcb892', hair: '#a8a8b4', style: 'short', beard: '#a8a8b4', top: '#5a6a8a', trim: '#c8c8d8', pants: '#2f3550', cloak: '#3a4a6a', sword: true },
+  capt:  { name: 'Welsh Captain', short: 'Captain', skin: '#d8b48c', hair: '#6a4a2a', style: 'short', top: '#4a6a3a', trim: '#aab080', pants: '#2f3a24', hat: 'cap', hatc: '#3a5a2a', sword: true },
+  berk:  { name: 'Lord Berkeley', short: 'Berkeley', skin: '#e0c09c', hair: '#8a8a96', style: 'short', beard: '#8a8a96', top: '#7a6a4a', trim: '#d8c070', pants: '#3a3020', cloak: '#4a3a2a', sword: true },
+  scroop:{ name: 'Sir Stephen Scroop', short: 'Scroop', skin: '#e4cdb6', hair: '#2a2a2a', style: 'short', top: '#3a3a4a', trim: '#8a8a9a', pants: '#22222c', cloak: '#1c1c26' },
+  exton: { name: 'Sir Pierce of Exton', short: 'Exton', skin: '#d0aa84', hair: '#1a1410', style: 'short', beard: '#1a1410', goatee: true, top: '#3a2a24', trim: '#8a6a4a', pants: '#1f1a18', cloak: '#2a1c18', sword: true },
+  // ---- the Church
+  carl:  { name: 'Bishop of Carlisle', short: 'Carlisle', skin: '#e0c4a4', hair: '#c0c0c8', style: 'bald', beard: '#c0c0c8', robe: true, top: '#ece8e0', trim: '#7a1f3a', belt: '#7a1f3a', hat: 'mitre', hatc: '#ece8e0' },
+  abbot: { name: 'Abbot of Westminster', short: 'Abbot', skin: '#dcc09c', hair: '#8a8a96', style: 'bald', robe: true, top: '#34343a', trim: '#6a6a74', belt: '#6a6a74', hat: 'hood', hatc: '#26262c' },
+  // ---- the favourites
+  bushy: { name: 'Bushy', skin: '#ecd0b0', hair: '#3a2a1c', style: 'short', top: '#a06a2a', trim: '#e8d27a', pants: '#2a2a3a', hat: 'plume', hatc: '#8a2a4a' },
+  bagot: { name: 'Bagot', skin: '#e2c09c', hair: '#5a3a22', style: 'short', top: '#3f7a8a', trim: '#d8c070', pants: '#243a40', hat: 'cap', hatc: '#2a5a68' },
+  green: { name: 'Green', skin: '#e8c9a4', hair: '#8a4a22', style: 'short', top: '#2f7a4a', trim: '#e8d27a', pants: '#243a2a', hat: 'beret', hatc: '#1f5a34' },
+  // ---- others with a name or a speech
+  lad1:  { name: 'Lady', skin: '#f0d0b0', hair: '#4a2a1a', style: 'long', robe: true, top: '#8a4a6a', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#ece4d0' },
+  lad2:  { name: 'Lady', skin: '#ecc9a8', hair: '#2a1a14', style: 'long', robe: true, top: '#4a6a5a', trim: '#e0c080', belt: '#e0c080', hat: 'coif', hatc: '#ece4d0' },
+  gard:  { name: 'Gardener', skin: '#d8b48c', hair: '#b8b8a8', style: 'short', top: '#6a7a3a', trim: '#a89a5a', pants: '#4a3a2a', hat: 'straw' },
+  groom: { name: 'Groom', skin: '#e2c09c', hair: '#4a3a2a', style: 'short', top: '#8a6a4a', trim: '#b89a66', pants: '#3a3024', hat: 'cap', hatc: '#5a4630' },
+  keeper:{ name: 'Keeper', skin: '#d9b48c', hair: '#2a2018', style: 'short', beard: '#2a2018', top: '#4a4a50', trim: '#8a8a90', pants: '#2a2a30', hat: 'cap', hatc: '#34343a' },
+  // ---- crowd (grouped into one card in the cast panel)
+  lrd1:  { name: 'Lord', skin: '#e2c09c', hair: '#5a3a22', style: 'short', top: '#5a3a6a', trim: '#d8c070', pants: '#2a2038', cloak: '#3a2a4a', sword: true },
+  lrd2:  { name: 'Lord', skin: '#d9b48c', hair: '#2a2018', style: 'short', beard: '#2a2018', top: '#3a5a4a', trim: '#d8c070', pants: '#243a2f', cloak: '#2a4a3a', sword: true },
+  lrd3:  { name: 'Lord', skin: '#e6c7a2', hair: '#8a8a96', style: 'short', beard: '#8a8a96', top: '#7a4a3a', trim: '#d8c070', pants: '#3a2a20', cloak: '#5a3a2a', sword: true },
+  rs1:   { name: 'Soldier', skin: '#e2c09c', hair: '#3a2a1c', style: 'short', top: '#8a3a3a', trim: '#c8c8d0', pants: '#3a3f52', hat: 'helm', sword: true },
+  rs2:   { name: 'Soldier', skin: '#d9b48c', hair: '#2a2018', style: 'short', top: '#8a3a3a', trim: '#c8c8d0', pants: '#3a3f52', hat: 'helm', sword: true },
+  bs1:   { name: 'Soldier', skin: '#e2c09c', hair: '#5a3a22', style: 'short', top: '#3a5a9a', trim: '#c8c8d0', pants: '#3a3f52', hat: 'helm', sword: true },
+  bs2:   { name: 'Soldier', skin: '#d6b08a', hair: '#1f1812', style: 'short', top: '#3a5a9a', trim: '#c8c8d0', pants: '#3a3f52', hat: 'helm', sword: true },
+});
+
+const ids = ['ric', 'bol', 'gaunt', 'york', 'aum', 'nor', 'mow', 'queen', 'dgl', 'bushy', 'carl', 'gard', 'exton'];
+const blurb = {
+  ric:   ['King of England', 'Young, graceful, eloquent, and certain that God chose him. He loves words more than work.'],
+  bol:   ['Duke of Hereford, son of John of Gaunt', 'Direct, popular, and patient. He knows what he wants, and has learned to say it politely.'],
+  gaunt: ['Duke of Lancaster, the King\u2019s uncle', 'The old statesman: honest, patriotic, and past caring who hears it.'],
+  york:  ['Duke of York, the King\u2019s other uncle', 'Loyal to the crown, to the law, and to his family, which turns out to be too many things at once.'],
+  aum:   ['Duke of Aumerle, York\u2019s son', 'A young courtier with friends on both sides of the quarrel.'],
+  nor:   ['Earl of Northumberland', 'An ambitious lord who goes where the power is going.'],
+  mow:   ['Duke of Norfolk', 'A hardened soldier, accused of treason, and angry about it.'],
+  queen: ['Isabel, the King\u2019s wife', 'Young and devoted, with a gift for sensing trouble before anyone else.'],
+  dgl:   ['widow of Gaunt\u2019s brother', 'Her husband was murdered, and she is looking for someone to do something about it.'],
+  bushy: ['a favourite of the King', 'Clever, smooth, and detested by the old nobility.'],
+  carl:  ['Bishop of Carlisle', 'A churchman who dares say what he thinks of a king being judged by his subjects.'],
+  gard:  ['gardener to the Duke of York', 'A plain man who understands the state of the kingdom from the state of a garden.'],
+  exton: ['Sir Pierce of Exton', 'A knight who takes a remark a good deal more literally than it was meant.'],
+};
+const box = document.getElementById('cast');
+for (const id of ids) {
+  const c = document.createElement('canvas'); c.width = 60; c.height = 72;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  drawActor(x, { spec: CHARS[id], x: 30, y: 99, face: 1, alpha: 1, phase: 0, walking: false, speaking: false, drawn: false, torch: false, lying: false, mode: 'stand' }, 0, []);
+  const d = document.createElement('div'); d.className = 'who';
+  d.innerHTML = `<img alt="" src="${c.toDataURL()}"><div><b>${CHARS[id].name}</b><i>${blurb[id][0]}</i>${blurb[id][1]}</div>`;
+  box.appendChild(d);
+}
+// resume + finished-act markers (the player stores these in localStorage)
+try {
+  const pos = JSON.parse(localStorage.getItem('richard2.pos') || 'null'), done = JSON.parse(localStorage.getItem('richard2.done') || '[]');
+  if (pos && pos.act && pos.step > 0) {
+    const b = document.getElementById('resume'); b.style.display = 'inline-block';
+    b.textContent = 'Continue: Act ' + ['', 'I', 'II', 'III', 'IV', 'V'][pos.act] + (pos.scene >= 0 ? ', scene ' + (pos.scene + 1) : '');
+    b.href = 'richard-ii-act' + pos.act + '.html#' + pos.step;
+  }
+  for (const n of done) { const h = document.querySelector('[data-act="' + n + '"] h3'); if (h) h.insertAdjacentHTML('beforeend', '<span class="done">\u2713 READ</span>'); }
+} catch (e) { /* no storage: fine */ }
+
+// Game controller: D-pad / left stick moves between links, A opens, B scrolls to the top.
+const focusables = () => [...document.querySelectorAll('a[href], summary')].filter(e => e.offsetParent !== null);
+let focusIdx = -1, prevBtn = [], repeatAt = 0, heldDir = 0;
+function moveFocus(d) {
+  const f = focusables(); if (!f.length) return;
+  focusIdx = Math.max(0, Math.min(f.length - 1, (focusIdx < 0 ? (d > 0 ? -1 : f.length) : focusIdx) + d));
+  f[focusIdx].focus({ preventScroll: true }); f[focusIdx].scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+function pollPad(now) {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const gp of pads) {
+    if (!gp || !gp.connected) continue;
+    const b = gp.buttons.map(x => !!(x && x.pressed)), edge = i => b[i] && !prevBtn[i], first = prevBtn.length === 0;
+    const ay = gp.axes[1] || 0, dir = (b[13] || b[15] || ay > .6) ? 1 : (b[12] || b[14] || ay < -.6) ? -1 : 0;
+    if (!first) {
+      if (dir && (dir !== heldDir || now > repeatAt)) { moveFocus(dir); repeatAt = now + (dir !== heldDir ? 420 : 160); }
+      if (edge(0)) { const el = document.activeElement; if (el && el !== document.body) el.click(); else moveFocus(1); }
+      if (edge(1)) window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (edge(9)) { const go = document.querySelector('.cta .btn:not([style*="none"])'); if (go) go.click(); }
+    } else { document.querySelector('.cta .btn:not([style*="none"])').focus({ preventScroll: true }); focusIdx = focusables().indexOf(document.activeElement); }
+    heldDir = dir; prevBtn = b;
+  }
+  requestAnimationFrame(pollPad);
+}
+requestAnimationFrame(pollPad);
+})();
+</script>
+</body>
+</html>
